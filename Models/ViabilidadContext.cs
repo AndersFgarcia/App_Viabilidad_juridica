@@ -2,13 +2,14 @@
 using AppPrediosDemo.Services;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Configuration;
-using System.Reflection.Emit;
 
 namespace AppPrediosDemo.Models
 {
     public partial class ViabilidadContext : DbContext
     {
+        public virtual DbSet<TipoViabilidad> TipoViabilidad { get; set; } = null!;
+        public virtual DbSet<TipoNoViabilidad> TipoNoViabilidad { get; set; } = null!;
+
         public ViabilidadContext() { }
         public ViabilidadContext(DbContextOptions<ViabilidadContext> options) : base(options) { }
 
@@ -25,7 +26,6 @@ namespace AppPrediosDemo.Models
         public virtual DbSet<TipoEstadoRevision> TipoEstadoRevisions { get; set; } = null!;
         public virtual DbSet<TipoInforme> TipoInformes { get; set; } = null!;
 
-
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
@@ -39,7 +39,35 @@ namespace AppPrediosDemo.Models
 
         protected override void OnModelCreating(ModelBuilder mb)
         {
-            // ----- Catálogos (PK manual, sin secuencia) -----
+            // ===== Catálogo: TipoViabilidad =====
+            mb.Entity<TipoViabilidad>(e =>
+            {
+                e.ToTable("TipoViabilidad", "Catalogo");
+                e.HasKey(x => x.IdTipoViabilidad);
+                e.Property(x => x.IdTipoViabilidad).ValueGeneratedNever();
+                e.Property(x => x.NombreTipoViabilidad)
+                    .HasMaxLength(100)
+                    .IsRequired();
+            });
+
+            // ===== Catálogo: TipoNoViabilidad =====
+            mb.Entity<TipoNoViabilidad>(e =>
+            {
+                e.ToTable("TipoNoViabilidad", "Catalogo");
+                e.HasKey(x => x.IdTipoNoViabilidad);
+                e.Property(x => x.IdTipoNoViabilidad).ValueGeneratedNever();
+
+                // IMPORTANTE: en la tabla la columna se llama NombreTipoViabilidad
+                e.Property(x => x.NombreTipoNoViabilidad)
+                    .HasColumnName("NombreTipoViabilidad")
+                    .HasMaxLength(100)
+                    .IsRequired();
+            });
+
+            // Permitir consultas raw con CatalogOption
+            mb.Entity<CatalogOption>().HasNoKey();
+
+            // ===== Catálogo: TipoProceso =====
             mb.Entity<TipoProceso>(e =>
             {
                 e.ToTable("TipoProceso", "Postulacion");
@@ -47,6 +75,7 @@ namespace AppPrediosDemo.Models
                 e.Property(x => x.IdTipoProceso).ValueGeneratedNever();
             });
 
+            // ===== Catálogo: FuenteProceso =====
             mb.Entity<FuenteProceso>(e =>
             {
                 e.ToTable("FuenteProceso", "Postulacion");
@@ -54,6 +83,7 @@ namespace AppPrediosDemo.Models
                 e.Property(x => x.IdFuenteProceso).ValueGeneratedNever();
             });
 
+            // ===== Catálogo: EtapaProcesal =====
             mb.Entity<EtapaProcesal>(e =>
             {
                 e.ToTable("EtapaProcesal", "Postulacion");
@@ -61,6 +91,7 @@ namespace AppPrediosDemo.Models
                 e.Property(x => x.IdEtapaProcesal).ValueGeneratedNever();
             });
 
+            // ===== Catálogo: Localizacion =====
             mb.Entity<Localizacion>(e =>
             {
                 e.ToTable("Localizacion", "Postulacion");
@@ -68,7 +99,7 @@ namespace AppPrediosDemo.Models
                 e.Property(x => x.IdLocalizacion).ValueGeneratedNever();
             });
 
-            // ----- Transaccionales con SEQUENCE -----
+            // ===== Transaccional: RegistroProceso =====
             mb.Entity<RegistroProceso>(e =>
             {
                 e.ToTable("RegistroProceso", "Postulacion");
@@ -76,17 +107,12 @@ namespace AppPrediosDemo.Models
                 e.Property(x => x.IdRegistroProceso)
                  .ValueGeneratedOnAdd()
                  .HasDefaultValueSql("NEXT VALUE FOR [Postulacion].[Seq_RegistroProceso]");
-                // INTEGRACIÓN DE HASMAXLENGTH PARA RegistroProceso:
+
                 e.Property(x => x.IdPostulacion).HasMaxLength(30).IsRequired();
                 e.Property(x => x.FMI).HasMaxLength(100).IsRequired();
                 e.Property(x => x.NumeroExpediente).HasMaxLength(100);
                 e.Property(x => x.Dependencia).HasMaxLength(10);
                 e.Property(x => x.RadicadoOrfeo).HasMaxLength(50);
-
-                //posible error
-               // e.HasIndex(x => x.IdPostulacion)
-                 //.IsUnique() // 👈 Esto es lo que fuerza la unicidad
-                 //.HasConstraintName("UX_RegistroProceso_IdPostulacion"); // Nombre del índice único
 
                 e.HasOne(x => x.IdEtapaProcesalNavigation)
                  .WithMany(p => p.RegistroProcesos)
@@ -107,6 +133,7 @@ namespace AppPrediosDemo.Models
                  .HasConstraintName("FK_TipoProceso_IdTipoProceso");
             });
 
+            // ===== Transaccional: EstudioTerreno =====
             mb.Entity<EstudioTerreno>(e =>
             {
                 e.ToTable("EstudioTerreno", "Postulacion");
@@ -118,7 +145,6 @@ namespace AppPrediosDemo.Models
                 e.Property(x => x.AreaRegistral).HasColumnType("numeric(18,4)");
                 e.Property(x => x.AreaCalculada).HasColumnType("numeric(18,4)");
 
-                // INTEGRACIÓN DE HASMAXLENGTH EstudioTerreno
                 e.Property(x => x.CirculoRegistral).HasMaxLength(100);
                 e.Property(x => x.TipoPersonaTitular).HasMaxLength(50);
                 e.Property(x => x.NombrePropietario).HasMaxLength(100);
@@ -139,6 +165,7 @@ namespace AppPrediosDemo.Models
                  .HasConstraintName("FK_IdRegistroProceso");
             });
 
+            // ===== Transaccional: MedidaProcesal =====
             mb.Entity<MedidaProcesal>(e =>
             {
                 e.ToTable("MedidaProcesal", "Postulacion");
@@ -147,7 +174,6 @@ namespace AppPrediosDemo.Models
                  .ValueGeneratedOnAdd()
                  .HasDefaultValueSql("NEXT VALUE FOR [Postulacion].[Seq_MedidaProcesal]");
 
-                // MedidaProcesal
                 e.Property(x => x.Objeto).HasMaxLength(1000).IsRequired();
                 e.Property(x => x.Valor).HasMaxLength(10).IsRequired();
                 e.Property(x => x.Anotacion).HasMaxLength(4000);
@@ -160,16 +186,17 @@ namespace AppPrediosDemo.Models
                  .HasConstraintName("FK_IdEstudioTerreno_Postulacion_EstudioTerreno");
             });
 
+            // ===== Transaccional: ConceptosPrevio =====
             mb.Entity<ConceptosPrevio>(e =>
             {
                 e.ToTable("ConceptosPrevio", "AnalisisJuridico");
-                // Tu propiedad se llama IdGestionJuridica. Mapea a la columna real IdConceptoPrevio.
                 e.HasKey(x => x.IdGestionJuridica).HasName("PK_IdGestionJuridica");
                 e.Property(x => x.IdGestionJuridica)
                  .HasColumnName("IdConceptoPrevio")
                  .ValueGeneratedOnAdd()
                  .HasDefaultValueSql("NEXT VALUE FOR [AnalisisJuridico].[Seq_ConceptosPrevio]");
-                e.Property(x => x.Concepto); // Puedes ajustar el valor según tu necesidad
+
+                e.Property(x => x.Concepto);
 
                 e.HasOne(x => x.IdRegistroProcesoNavigation)
                  .WithMany(p => p.ConceptosPrevios)
@@ -178,41 +205,51 @@ namespace AppPrediosDemo.Models
                  .HasConstraintName("FK_IdRegistroProceso_GestionJuridica");
             });
 
-            //modelBuilder.HasSequence<int>("Seq_ConceptoFinal", "AnalisisJuridico");
-
-            // ===== ConceptoFinal =====
+            // ===== Transaccional: ConceptoFinal =====
             mb.Entity<ConceptoFinal>(e =>
             {
                 e.ToTable("ConceptoFinal", "AnalisisJuridico");
 
                 e.HasKey(x => x.IdConceptoFinal)
-                    .HasName("PK_IdConceptoFinal");
+                 .HasName("PK_IdConceptoFinal");
 
-                // Generación por secuencia:
                 e.Property(x => x.IdConceptoFinal)
-                    .HasDefaultValueSql("NEXT VALUE FOR AnalisisJuridico.Seq_ConceptoFinal");
+                 .HasDefaultValueSql("NEXT VALUE FOR [AnalisisJuridico].[Seq_ConceptoFinal]");
 
-                // Viabilidad ahora puede ser NULL en la BD
-                e.Property(x => x.Viabilidad)
-                    .HasMaxLength(50)
-                    .IsUnicode(false);
+                // Estas dos propiedades YA NO existen en la tabla
+                e.Ignore(x => x.Viabilidad);
+                e.Ignore(x => x.CausalNoViabilidad);
 
                 e.Property(x => x.AbogadoSustanciadorAsignado)
-                    .HasMaxLength(1000)
-                    .IsUnicode(false);
+                 .HasMaxLength(1000)
+                 .IsUnicode(false);
 
                 e.Property(x => x.AbogadoRevisorAsignado)
-                    .HasMaxLength(1000)
-                    .IsUnicode(false);
+                 .HasMaxLength(1000)
+                 .IsUnicode(false);
 
                 e.Property(x => x.EstadoAprobacionCoordinadora)
-                    .HasMaxLength(100)
-                    .IsUnicode(false);
+                 .HasMaxLength(100)
+                 .IsUnicode(false);
 
                 e.Property(x => x.EntregoCarpetaSoportes)
-                    .HasMaxLength(10)   
-                    .IsUnicode(false);
-                // ===== Navegaciones NUEVAS =====
+                 .HasMaxLength(10)
+                 .IsUnicode(false);
+
+                e.Property(x => x.FechaRemisionSoportesAGestoraDocumental)
+                 .HasColumnName("FechaRemisionSoportesAGestoraDocumental");
+
+                e.Property(x => x.FechaRemisionInformeAGestoraDocumental)
+                 .HasColumnName("FechaRemisiónInformeAGestoraDocumental");
+
+                e.Property(x => x.FechaCargueInformeJuridicoExpOrfeo)
+                 .HasColumnName("FechaCargueInformeJurídicoExpOrfeo");
+
+                e.Property(x => x.FechaDeCargueDocsYSoportesExpOrfeo)
+                 .HasColumnName("FechaDeCargueDocsYSoportesExpOrfeo");
+
+                e.Property(x => x.FechaGestionEtapaSit)
+                 .HasColumnName("FechaGestionEtapaSIT");
 
                 // FK a RegistroProceso
                 e.HasOne(x => x.IdRegistroProcesoNavigation)
@@ -221,34 +258,32 @@ namespace AppPrediosDemo.Models
                  .OnDelete(DeleteBehavior.Restrict)
                  .HasConstraintName("FK_IdRegistroProceso_GestionJuridica_ConFin");
 
-                // FK a TipoInforme (opcional)
+                // FK a TipoInforme
                 e.HasOne(x => x.IdTipoInformeNavigation)
                  .WithMany(p => p.ConceptoFinals)
                  .HasForeignKey(x => x.IdTipoInforme)
                  .OnDelete(DeleteBehavior.Restrict)
                  .HasConstraintName("FK_IdTipoInforme_TipoInforme");
 
-                // FK a TipoEstadoRevision (opcional)
+                // FK a TipoEstadoRevision
                 e.HasOne(x => x.IdTipoEstadoRevisionNavigation)
                  .WithMany(p => p.ConceptoFinals)
                  .HasForeignKey(x => x.IdTipoEstadoRevision)
                  .OnDelete(DeleteBehavior.Restrict)
                  .HasConstraintName("FK_IdTipoEstadoRevision_TipoEstadoRevision");
 
-                e.Property(x => x.FechaRemisionSoportesAGestoraDocumental)
-                    .HasColumnName("FechaRemisionSoportesAGestoraDocumental");
+                // FKs nuevas: TipoViabilidad / TipoNoViabilidad
+                e.HasOne(x => x.IdTipoViabilidadNavigation)
+                 .WithMany()
+                 .HasForeignKey(x => x.IdTipoViabilidad)
+                 .OnDelete(DeleteBehavior.Restrict)
+                 .HasConstraintName("FK_ConceptoFinal_TipoViabilidad");
 
-                e.Property(x => x.FechaRemisionInformeAGestoraDocumental)
-                    .HasColumnName("FechaRemisiónInformeAGestoraDocumental");
-
-                e.Property(x => x.FechaCargueInformeJuridicoExpOrfeo)
-                    .HasColumnName("FechaCargueInformeJurídicoExpOrfeo");
-
-                e.Property(x => x.FechaDeCargueDocsYSoportesExpOrfeo)
-                    .HasColumnName("FechaDeCargueDocsYSoportesExpOrfeo");
-
-                e.Property(x => x.FechaGestionEtapaSit)
-                    .HasColumnName("FechaGestionEtapaSIT");
+                e.HasOne(x => x.IdTipoNoViabilidadNavigation)
+                 .WithMany()
+                 .HasForeignKey(x => x.IdTipoNoViabilidad)
+                 .OnDelete(DeleteBehavior.Restrict)
+                 .HasConstraintName("FK_ConceptoFinal_TipoNoViabilidad");
             });
 
             // ===== Catálogo: TipoEstadoRevision =====
@@ -257,14 +292,14 @@ namespace AppPrediosDemo.Models
                 e.ToTable("TipoEstadoRevision", "Catalogo");
 
                 e.HasKey(x => x.IdTipoEstadoRevision)
-                      .HasName("PK_IdTipoEstadoRevision");
+                 .HasName("PK_IdTipoEstadoRevision");
 
                 e.Property(x => x.IdTipoEstadoRevision)
-                      .ValueGeneratedNever(); // Asume que la PK es manual
+                 .ValueGeneratedNever();
 
                 e.Property(x => x.NombreTipoEstadoRevision)
-                      .HasMaxLength(100)
-                      .IsUnicode(false);
+                 .HasMaxLength(100)
+                 .IsUnicode(false);
             });
 
             // ===== Catálogo: TipoInforme =====
@@ -273,16 +308,15 @@ namespace AppPrediosDemo.Models
                 e.ToTable("TipoInforme", "Catalogo");
 
                 e.HasKey(x => x.IdTipoInforme)
-                      .HasName("PK_IdTipoInforme");
+                 .HasName("PK_IdTipoInforme");
 
                 e.Property(x => x.IdTipoInforme)
-                      .ValueGeneratedNever(); // Asume que la PK es manual
+                 .ValueGeneratedNever();
 
                 e.Property(x => x.NombreTipoInforme)
-                      .HasMaxLength(100)
-                      .IsUnicode(false);
+                 .HasMaxLength(100)
+                 .IsUnicode(false);
             });
-
 
             OnModelCreatingPartial(mb);
         }

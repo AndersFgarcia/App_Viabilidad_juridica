@@ -1,9 +1,18 @@
 using System;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace AppPrediosDemo.Models
 {
     public partial class ConceptoFinal
     {
+        public byte? IdTipoViabilidad { get; set; }
+        public byte? IdTipoNoViabilidad { get; set; }
+
+        [ForeignKey(nameof(IdTipoViabilidad))]
+        public virtual TipoViabilidad? IdTipoViabilidadNavigation { get; set; }
+
+        [ForeignKey(nameof(IdTipoNoViabilidad))]
+        public virtual TipoNoViabilidad? IdTipoNoViabilidadNavigation { get; set; }
 
         public int IdConceptoFinal { get; set; }
         public long IdRegistroProceso { get; set; }
@@ -13,10 +22,13 @@ namespace AppPrediosDemo.Models
 
         public string? ConceptoActualDeViabilidadJuridica { get; set; }
         public DateTime? FechaInforme { get; set; }
+
+        [NotMapped]
         public string? Viabilidad { get; set; }
 
         public byte? IdTipoInforme { get; set; }
 
+        [NotMapped]
         public string? CausalNoViabilidad { get; set; }
         public string? InsumosPendientes { get; set; }
 
@@ -39,10 +51,10 @@ namespace AppPrediosDemo.Models
 
         public DateTime? FechaRemisionSoportesAGestoraDocumental { get; set; }
 
-        // En BD el nombre tiene tilde: FechaRemisiónInformeAGestoraDocumental
+        // En BD el nombre tiene tilde: FechaRemisiï¿½nInformeAGestoraDocumental
         public DateTime? FechaRemisionInformeAGestoraDocumental { get; set; }
 
-        // En BD: FechaCargueInformeJurídicoExpOrfeo
+        // En BD: FechaCargueInformeJurï¿½dicoExpOrfeo
         public DateTime? FechaCargueInformeJuridicoExpOrfeo { get; set; }
 
         public DateTime? FechaDeCargueDocsYSoportesExpOrfeo { get; set; }

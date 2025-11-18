@@ -1,32 +1,36 @@
 CONFIGURACIÓN DE CONEXIÓN A BASE DE DATOS
 ==========================================
 
-Si la aplicación muestra un error de conexión al iniciar, siga estos pasos:
+INSTRUCCIONES PARA EJECUTAR LA APLICACIÓN
+------------------------------------------
 
-OPCIÓN 1: Archivo connectionstring.txt (RECOMENDADO)
------------------------------------------------------
 1. Cree un archivo llamado "connectionstring.txt" en el mismo directorio donde está la aplicación (AppPrediosDemo.exe)
-2. Escriba la cadena de conexión en una sola línea, por ejemplo:
 
-Server=nombre_servidor;Database=ViabilidadJuridica;User Id=usuario;Password=contraseña;Encrypt=False;TrustServerCertificate=True
+2. Abra el archivo con un editor de texto (Notepad) y escriba la cadena de conexión en UNA SOLA LÍNEA:
+
+Server=172.23.92.97,65259;Database=ViabilidadJuridica;User Id=Usr_ViabJuridica_App;Password=V14bJur1d1c4_4pp_56*@;Encrypt=False;TrustServerCertificate=True
 
 3. Guarde el archivo y reinicie la aplicación
 
-OPCIÓN 2: Archivo App.config
-----------------------------
-1. Edite el archivo "App.config" que está en el mismo directorio que la aplicación
-2. Modifique la línea "connectionString" con los datos correctos de su servidor
-3. Guarde el archivo y reinicie la aplicación
+IMPORTANTE - SEGURIDAD
+======================
+⚠️ El archivo connectionstring.txt NO debe subirse al repositorio de Git
+⚠️ Este archivo contiene credenciales sensibles
+⚠️ Solo debe existir en máquinas de desarrollo y producción, NUNCA en el control de versiones
 
-NOTA: El archivo connectionstring.txt tiene prioridad sobre App.config
+CONFIGURACIÓN DE CREDENCIALES
+==============================
+Usuario: Usr_ViabJuridica_App
+Contraseña: V14bJur1d1c4_4pp_56*@
+Base de datos: ViabilidadJuridica
+Servidor: 172.23.92.97,65259
 
-EJEMPLO DE CADENA DE CONEXIÓN:
--------------------------------
-Server=172.23.92.97\MSSQLSERVER2022;Database=ViabilidadJuridica;User Id=usuario;Password=contraseña;Encrypt=False;TrustServerCertificate=True
+SOLUCIÓN DE PROBLEMAS
+======================
+- Si la aplicación no conecta, verifique que el archivo connectionstring.txt esté en el directorio correcto
+- Revise que la cadena de conexión esté en UNA sola línea (sin saltos de línea)
+- Verifique que el usuario y contraseña sean los correctos
+- Asegúrese que el servidor SQL Server esté accesible desde su red
+- Verifique los permisos de firewall en el puerto 1433
 
-REQUISITOS:
------------
-- El servidor SQL Server debe estar accesible desde la red
-- El usuario debe tener permisos de lectura y escritura en la base de datos
-- El firewall debe permitir conexiones al puerto 1433 (o el puerto configurado en SQL Server)
 

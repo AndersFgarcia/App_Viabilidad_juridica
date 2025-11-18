@@ -113,6 +113,10 @@ namespace AppPrediosDemo.ViewModels
         public ObservableCollection<CatalogOption> FuentesProceso { get; } = new();
         public ObservableCollection<CatalogOption> EtapasProcesales { get; } = new();
 
+        // Catálogos para ConceptoFinal
+        public ObservableCollection<TipoViabilidad> TiposViabilidad { get; private set; } = new();
+        public ObservableCollection<TipoNoViabilidad> TiposNoViabilidad { get; private set; } = new();
+
         // ===== Cascada ubicación =====
         public ObservableCollection<ItemCatalogo> Departamentos { get; } = new();
         public ObservableCollection<ItemCatalogo> Municipios { get; } = new();
@@ -351,6 +355,9 @@ namespace AppPrediosDemo.ViewModels
 
             await CargarTiposInformeAsync();
             await CargarTiposEstadoRevisionAsync();
+
+            await CargarTiposViabilidadAsync();
+            await CargarTiposNoViabilidadAsync();
         }
 
         private static void Rellenar<T>(ObservableCollection<T> target, IEnumerable<T> data)
@@ -538,6 +545,37 @@ namespace AppPrediosDemo.ViewModels
             catch
             {
             }
+        }
+
+        // ===== Nuevos métodos de carga de catálogos =====
+        private async Task CargarTiposViabilidadAsync()
+        {
+            try
+            {
+                using var ctx = new ViabilidadContext();
+                var data = await ctx.TipoViabilidad
+                    .AsNoTracking()
+                    .OrderBy(x => x.NombreTipoViabilidad)
+                    .ToListAsync();
+                TiposViabilidad = new ObservableCollection<TipoViabilidad>(data);
+                OnPropertyChanged(nameof(TiposViabilidad));
+            }
+            catch { }
+        }
+
+        private async Task CargarTiposNoViabilidadAsync()
+        {
+            try
+            {
+                using var ctx = new ViabilidadContext();
+                var data = await ctx.TipoNoViabilidad
+                    .AsNoTracking()
+                    .OrderBy(x => x.NombreTipoNoViabilidad)
+                    .ToListAsync();
+                TiposNoViabilidad = new ObservableCollection<TipoNoViabilidad>(data);
+                OnPropertyChanged(nameof(TiposNoViabilidad));
+            }
+            catch { }
         }
 
         // ===== Validación =====

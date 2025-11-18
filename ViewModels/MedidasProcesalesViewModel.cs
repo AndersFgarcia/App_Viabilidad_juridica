@@ -10,14 +10,11 @@ namespace AppPrediosDemo.ViewModels
         // Opciones de valor general para todos los ComboBox (Sí/No/Pendiente)
         public IReadOnlyList<string> ValoresSN { get; } = new[] { "SI", "NO", "PENDIENTE" };
 
-        // Opciones combinadas para el ComboBox de clasificación de RUPTA (TipoClasificacion)
+        // Opciones de clasificación de RUPTA (TipoClasificacion)
         public IReadOnlyList<string> RuptaClasificacionOpciones { get; } = new[]
         {
             "COLECTIVO",
-            "INDIVIDUAL",
-            "SI",
-            "NO",
-            "PENDIENTE"
+            "INDIVIDUAL"
         };
 
         public MedidaItemVM Hipoteca { get; }
