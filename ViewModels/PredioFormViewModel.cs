@@ -982,6 +982,10 @@ namespace AppPrediosDemo.ViewModels
                 cf.CausalNoViabilidad = PredioActual.CausalNoViabilidad;
                 cf.InsumosPendientes = PredioActual.InsumosPendientes;
 
+                // Asignar los nuevos campos de catálogo
+                cf.IdTipoViabilidad = PredioActual.IdTipoViabilidad;
+                cf.IdTipoNoViabilidad = PredioActual.IdTipoNoViabilidad;
+
                 // Reparto/Revisión
                 cf.FechaEntregaARevisor = PredioActual.FechaEntregaARevisor;
                 cf.AbogadoSustanciadorAsignado = PredioActual.AbogadoSustanciadorAsignado;
@@ -1179,6 +1183,10 @@ namespace AppPrediosDemo.ViewModels
                         : null;
                     cf.CausalNoViabilidad = PredioActual.CausalNoViabilidad;
                     cf.InsumosPendientes = PredioActual.InsumosPendientes;
+
+                    // Asignar los nuevos campos de catálogo
+                    cf.IdTipoViabilidad = PredioActual.IdTipoViabilidad;
+                    cf.IdTipoNoViabilidad = PredioActual.IdTipoNoViabilidad;
 
                     cf.FechaEntregaARevisor = PredioActual.FechaEntregaARevisor;
                     cf.AbogadoSustanciadorAsignado = PredioActual.AbogadoSustanciadorAsignado;
@@ -1402,6 +1410,10 @@ namespace AppPrediosDemo.ViewModels
                     PredioActual.IdTipoInforme = cf.IdTipoInforme;
                     PredioActual.CausalNoViabilidad = cf.CausalNoViabilidad;
                     PredioActual.InsumosPendientes = cf.InsumosPendientes;
+
+                    // Cargar los nuevos campos de catálogo
+                    PredioActual.IdTipoViabilidad = cf.IdTipoViabilidad;
+                    PredioActual.IdTipoNoViabilidad = cf.IdTipoNoViabilidad;
 
                     PredioActual.FechaEntregaARevisor = cf.FechaEntregaARevisor;
                     PredioActual.AbogadoSustanciadorAsignado = cf.AbogadoSustanciadorAsignado;

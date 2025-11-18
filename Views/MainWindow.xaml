@@ -12,6 +12,14 @@
 
     <Window.Resources>
         <infra:DecimalConverterComaSeparator x:Key="DecimalConverterComaSeparator" />
+        <Style x:Key="MultilineTextBox" TargetType="TextBox">
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="MinHeight" Value="120" />
+            <Setter Property="MaxHeight" Value="120" />
+        </Style>
     </Window.Resources>
 
     <DockPanel Margin="0">
@@ -637,7 +645,7 @@
                                 <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
                                          Text="{Binding PredioActual.ConceptoAntiguo, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PredioActual.CuentaConInformeJuridicoPrevio}"
-                                         Style="{StaticResource NoteBox}"/>
+                                         Style="{StaticResource MultilineTextBox}"/>
                                 
                                 
                                 
@@ -665,8 +673,8 @@
                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Análisis / Concepto final" Style="{StaticResource LabelCell}"/>
                                 <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3"
                                          Text="{Binding PredioActual.AnalisisJuridicoFinal, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         Style="{StaticResource NoteBox}" MinHeight="100"
-                                         IsEnabled="{Binding PuedeEditarCampos}"/>
+                                         IsEnabled="{Binding PuedeEditarCampos}"
+                                         Style="{StaticResource MultilineTextBox}"/>
 
                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Fecha de informe" Style="{StaticResource LabelCell}"/>
                                 <DatePicker Grid.Row="1" Grid.Column="1"
@@ -703,8 +711,8 @@
                                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Insumos pendientes" Style="{StaticResource LabelCell}"/>
                                 <TextBox Grid.Row="3" Grid.Column="1"
                                          Text="{Binding PredioActual.InsumosPendientes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         Style="{StaticResource NoteBox}" MinHeight="70"
-                                         IsEnabled="{Binding PuedeEditarCampos}"/>
+                                         IsEnabled="{Binding PuedeEditarCampos}"
+                                         Style="{StaticResource MultilineTextBox}"/>
 
                                 <TextBlock Grid.Row="3" Grid.Column="2" Text="Fecha entrega a revisor" Style="{StaticResource LabelCell}"/>
                                 <DatePicker Grid.Row="3" Grid.Column="3"
@@ -850,14 +858,12 @@
                                 <TextBlock Grid.Row="1" Grid.Column="0"
                                Text="Observaciones revisor"
                                Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
-                             Text="{Binding PredioActual.ObservacionesRevisor,
-                                            Mode=TwoWay,
-                                            UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource NoteBox}"
-                             MinHeight="60"
-                             VerticalScrollBarVisibility="Auto"
-                             IsEnabled="{Binding PuedeEditarCampos}"/>
+                                          <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                      Text="{Binding PredioActual.ObservacionesRevisor,
+                                                          Mode=TwoWay,
+                                                          UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{Binding PuedeEditarCampos}"
+                                      Style="{StaticResource MultilineTextBox}"/>
 
                                 <TextBlock Grid.Row="2" Grid.Column="0"
                                Text="Fecha envío a coordinación"
@@ -872,44 +878,45 @@
                         <Separator Margin="0,15"/>
 
                         <GroupBox Header="Coordinación" Margin="12,8,12,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="220"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="220"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
+                                     <Grid>
+                                          <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="220"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="220"/>
+                                                <ColumnDefinition Width="*"/>
+                                          </Grid.ColumnDefinitions>
+                                          <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                          </Grid.RowDefinitions>
 
-                                <TextBlock Grid.Row="0" Grid.Column="0"
-                               Text="Estado aprobación coordinadora"
-                               Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="0" Grid.Column="1"
-                             Text="{Binding PredioActual.EstadoAprobacionCoordinadora,
-                                            Mode=TwoWay,
-                                            UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource InputCell}"
-                             IsEnabled="{Binding PuedeEditarCampos}"/>
+                                          <!-- Fila 0: Estado aprobación coordinadora y Fecha remisión soportes a gestora -->
+                                          <TextBlock Grid.Row="0" Grid.Column="0"
+                                              Text="Estado aprobación coordinadora"
+                                              Style="{StaticResource LabelCell}"/>
+                                          <TextBox Grid.Row="0" Grid.Column="1"
+                                              Text="{Binding PredioActual.EstadoAprobacionCoordinadora, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              Style="{StaticResource InputCell}"
+                                              IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="1" Grid.Column="0"
-                               Text="Fecha remisión soportes a gestora documental"
-                               Style="{StaticResource LabelCell}"/>
-                                <DatePicker Grid.Row="1" Grid.Column="1"
-                                SelectedDate="{Binding PredioActual.FechaRemisionSoportesGestoraDocumental}"
-                                Style="{StaticResource DatePickerStyle}"
-                                IsEnabled="{Binding PuedeEditarCampos}"/>
+                                          <TextBlock Grid.Row="0" Grid.Column="2"
+                                              Text="Fecha remisión soportes a gestora documental"
+                                              Style="{StaticResource LabelCell}"/>
+                                          <DatePicker Grid.Row="0" Grid.Column="3"
+                                              SelectedDate="{Binding PredioActual.FechaRemisionSoportesGestoraDocumental}"
+                                              Style="{StaticResource DatePickerStyle}"
+                                              IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="1" Grid.Column="2"
-                               Text="Fecha remisión informe a gestora documental"
-                               Style="{StaticResource LabelCell}"/>
-                                <DatePicker Grid.Row="1" Grid.Column="3"
-                                SelectedDate="{Binding PredioActual.FechaRemisionInformeGestoraDocumental}"
-                                Style="{StaticResource DatePickerStyle}"
-                                IsEnabled="{Binding PuedeEditarCampos}"/>
-                            </Grid>
+                                          <!-- Fila 1: Fecha remisión informe a gestora -->
+                                          <TextBlock Grid.Row="1" Grid.Column="0"
+                                              Text="Fecha remisión informe a gestora documental"
+                                              Style="{StaticResource LabelCell}"/>
+                                          <DatePicker Grid.Row="1" Grid.Column="1"
+                                              SelectedDate="{Binding PredioActual.FechaRemisionInformeGestoraDocumental}"
+                                              Style="{StaticResource DatePickerStyle}"
+                                              IsEnabled="{Binding PuedeEditarCampos}"/>
+                                          <!-- Columnas 2 y 3 vacías para alineación -->
+                                     </Grid>
                         </GroupBox>
 
                     </StackPanel>

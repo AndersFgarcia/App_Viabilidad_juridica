@@ -6,6 +6,20 @@ namespace AppPrediosDemo.Models
 {
     public class Predio : ViewModelBase
     {
+        // Catálogos nuevos para ConceptoFinal
+        private byte? idTipoViabilidad;
+        public byte? IdTipoViabilidad
+        {
+            get => idTipoViabilidad;
+            set => Set(ref idTipoViabilidad, value);
+        }
+
+        private byte? idTipoNoViabilidad;
+        public byte? IdTipoNoViabilidad
+        {
+            get => idTipoNoViabilidad;
+            set => Set(ref idTipoNoViabilidad, value);
+        }
         // Identificación
         private string? id;
         public string? ID { get => id; set => Set(ref id, value); }
