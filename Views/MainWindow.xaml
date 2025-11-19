@@ -19,6 +19,8 @@
             <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
             <Setter Property="MinHeight" Value="120" />
             <Setter Property="MaxHeight" Value="120" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryColor}" />
         </Style>
     </Window.Resources>
 
@@ -492,8 +494,9 @@
                                           IsEnabled="{Binding PuedeEditarCampos}"/>
                                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Anotación HIPOTECA" Style="{StaticResource LabelCell}"/>
                                 <TextBox Grid.Row="0" Grid.Column="3" Style="{StaticResource NoteBox}"
+                                         MinHeight="120" MaxHeight="120"
                                          Text="{Binding Medidas.Hipoteca.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding PuedeEditarCampos}"/>
+                                         IsEnabled="{Binding PuedeEditarCampos}"/>
 
                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Servidumbres (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ComboCell}"
@@ -503,6 +506,7 @@
                                 
                                 <TextBlock Grid.Row="1" Grid.Column="2" Text="Anotación SERVIDUMBRES" Style="{StaticResource LabelCell}"/>
                                 <TextBox Grid.Row="1" Grid.Column="3" Style="{StaticResource NoteBox}"
+                                         MinHeight="120" MaxHeight="120"
                                          Text="{Binding Medidas.Servidumbres.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
@@ -514,6 +518,7 @@
                                 
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Anotación MEDIDAS CAUTELARES" Style="{StaticResource LabelCell}"/>
                                 <TextBox Grid.Row="2" Grid.Column="3" Style="{StaticResource NoteBox}"
+                                         MinHeight="120" MaxHeight="120"
                                          Text="{Binding Medidas.MedidasCautelares.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
                             </Grid>
@@ -547,7 +552,7 @@
                                           IsEnabled="{Binding PuedeEditarCampos}"/>
 
                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Anotación RUPTA" Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource NoteBox}"
+                                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource MultilineTextBox}"
                                          Text="{Binding Medidas.Rupta.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
                             </Grid>
@@ -576,7 +581,8 @@
                                           IsEnabled="{Binding PuedeEditarCampos}"/>
                                 
                                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Anotación RTDAF" Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="0" Grid.Column="3" Style="{StaticResource NoteBox}"
+                                <TextBox Grid.Row="0" Grid.Column="3" Style="{StaticResource MultilineTextBox}"
+                                         Margin="0,0,0,8"
                                          Text="{Binding Medidas.RTDAF.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
@@ -587,7 +593,8 @@
                                           IsEnabled="{Binding PuedeEditarCampos}"/>
                                 
                                 <TextBlock Grid.Row="1" Grid.Column="2" Text="Anotación OFERTA" Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="1" Grid.Column="3" Style="{StaticResource NoteBox}"
+                                <TextBox Grid.Row="1" Grid.Column="3" Style="{StaticResource MultilineTextBox}"
+                                         Margin="0,0,0,8"
                                          Text="{Binding Medidas.Oferta.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
@@ -598,7 +605,8 @@
                                           IsEnabled="{Binding PuedeEditarCampos}"/>
                                 
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Anotación CLARIFICACIÓN" Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="2" Grid.Column="3" Style="{StaticResource NoteBox}"
+                                <TextBox Grid.Row="2" Grid.Column="3" Style="{StaticResource MultilineTextBox}"
+                                         Margin="0,0,0,0"
                                          Text="{Binding Medidas.Clarificacion.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
                                 
