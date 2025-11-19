@@ -45,6 +45,12 @@ namespace AppPrediosDemo.ViewModels
 
     public class PredioFormViewModel : ViewModelBase, INotifyDataErrorInfo
     {
+        private bool _causalNoViabilidadEnabled = false;
+        public bool CausalNoViabilidadEnabled
+        {
+            get => _causalNoViabilidadEnabled;
+            set => Set(ref _causalNoViabilidadEnabled, value);
+        }
         // ===== Estado =====
         private Predio? _prevPredio;
         private Predio _predioActual = new();
@@ -1465,22 +1471,21 @@ namespace AppPrediosDemo.ViewModels
         {
             switch (e.PropertyName)
             {
+                case nameof(Predio.IdTipoViabilidad):
+                    ActualizarEstadoCausalNoViabilidad();
+                    break;
                 case nameof(Predio.ID):
                     ValidateRequiredMaxLen(K(nameof(PredioActual.ID)), PredioActual.ID, 30);
                     break;
-
                 case nameof(Predio.FMI):
                     ValidateRequiredMaxLen(K(nameof(PredioActual.FMI)), PredioActual.FMI, 100);
                     break;
-
                 case nameof(Predio.AreaRegistral):
                     ValidateDecimalOptional(K(nameof(PredioActual.AreaRegistral)), PredioActual.AreaRegistral);
                     break;
-
                 case nameof(Predio.AreaCalculada):
                     ValidateDecimalReq(K(nameof(PredioActual.AreaCalculada)), PredioActual.AreaCalculada);
                     break;
-
                 case nameof(Predio.NumeroIdentificacion):
                     if (!string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion))
                         ValidateRegex(
@@ -1491,26 +1496,21 @@ namespace AppPrediosDemo.ViewModels
                     else
                         ClearErrors(K(nameof(PredioActual.NumeroIdentificacion)));
                     break;
-
-
                 case nameof(Predio.AbogadoSustanciadorAsignado):
                     ValidateRequiredString(
                         K(nameof(PredioActual.AbogadoSustanciadorAsignado)),
                         PredioActual.AbogadoSustanciadorAsignado);
                     break;
-
                 case nameof(Predio.AbogadoRevisorAsignado):
                     ValidateRequiredString(
                         K(nameof(PredioActual.AbogadoRevisorAsignado)),
                         PredioActual.AbogadoRevisorAsignado);
                     break;
-
                 case nameof(Predio.FechaEntregaARevisor):
                     ValidateDateReq(
                         K(nameof(PredioActual.FechaEntregaARevisor)),
                         PredioActual.FechaEntregaARevisor);
                     break;
-
                 case nameof(Predio.FechaAsignacionReparto):
                     ValidateDateReq(
                         K(nameof(PredioActual.FechaAsignacionReparto)),
@@ -1519,14 +1519,27 @@ namespace AppPrediosDemo.ViewModels
                 case nameof(Predio.NumeroReparto):
                     ValidateNumeroReparto();
                     break;
-
                 default:
                     break;
-
             }
 
             GuardarCommand.RaiseCanExecuteChanged();
             UpdateDebug();
+        }
+
+        private void ActualizarEstadoCausalNoViabilidad()
+        {
+            // Buscar el TipoViabilidad seleccionado
+            var tipo = TiposViabilidad.FirstOrDefault(v => v.IdTipoViabilidad == PredioActual.IdTipoViabilidad);
+            if (tipo != null && tipo.NombreTipoViabilidad?.Trim().ToUpper() == "NO VIABLE")
+            {
+                CausalNoViabilidadEnabled = true;
+            }
+            else
+            {
+                CausalNoViabilidadEnabled = false;
+                PredioActual.IdTipoNoViabilidad = null;
+            }
         }
 
     }
