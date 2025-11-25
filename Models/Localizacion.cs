@@ -23,12 +23,6 @@ public partial class Localizacion
     [Unicode(false)]
     public string NombreMunicipio { get; set; } = null!;
 
-    public int CodigoCentroPoblado { get; set; }
-
-    [StringLength(100)]
-    [Unicode(false)]
-    public string NombreCentroPoblado { get; set; } = null!;
-
     [StringLength(10)]
     [Unicode(false)]
     public string Tipo { get; set; } = null!;

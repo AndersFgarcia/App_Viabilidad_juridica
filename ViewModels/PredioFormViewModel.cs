@@ -29,17 +29,20 @@ namespace AppPrediosDemo.ViewModels
     }
 
     public sealed record ItemCatalogo(int Codigo, string Nombre);
-    public sealed record CentroItem(int Codigo, string Nombre, int IdLocalizacion);
 
     public sealed record PredioListado(
         long IdRegistroProceso,          // interno, para cargar el registro
         string IdPostulacion,            // este es el ID que verás en la grilla
         string FMI,
         string? NumeroExpediente,
+        string? FuenteProceso,            // Nombre de FuenteProceso
+        string? ViabilidadNombre,        // Viabilidad desde ConceptoFinal
+        string? CausalNoViabilidadNombre, // CausalNoViabilidad desde ConceptoFinal
         string? AbogadoSustanciador,
         string? AbogadoRevisor,
         DateTime? FechaAsignacionReparto,
-        DateTime? FechaEntregaARevisor
+        DateTime? FechaEntregaARevisor,
+        DateTime? FechaInforme            // Fecha del informe jurídico
     );
 
 
@@ -97,6 +100,26 @@ namespace AppPrediosDemo.ViewModels
         public bool PuedeEditarCampos =>
             Modo == ModoFormulario.Nuevo || Modo == ModoFormulario.Edicion;
 
+        // Habilitar campo Identificación solo si hay tipo de documento seleccionado
+        public bool PuedeEditarIdentificacion =>
+            PuedeEditarCampos && PredioActual?.IdTipoDocumento.HasValue == true;
+
+        // Mostrar el prefijo del tipo de documento seleccionado (solo informativo)
+        public string PrefijoTipoDocumentoSeleccionado
+        {
+            get
+            {
+                if (PredioActual is null || !PredioActual.IdTipoDocumento.HasValue)
+                    return "";
+                
+                var tipoDoc = TiposDocumento.FirstOrDefault(t => t.IdTipoDocumento == PredioActual.IdTipoDocumento.Value);
+                if (tipoDoc is null || string.IsNullOrWhiteSpace(tipoDoc.PrefijoTipoDocumento))
+                    return "";
+                
+                return $"({tipoDoc.PrefijoTipoDocumento.Trim()})";
+            }
+        }
+
         private static string K(string prop) => prop;
 
         // Sub-VM
@@ -123,10 +146,12 @@ namespace AppPrediosDemo.ViewModels
         public ObservableCollection<TipoViabilidad> TiposViabilidad { get; private set; } = new();
         public ObservableCollection<TipoNoViabilidad> TiposNoViabilidad { get; private set; } = new();
 
+        // Catálogo TipoDocumento
+        public ObservableCollection<TipoDocumento> TiposDocumento { get; private set; } = new();
+
         // ===== Cascada ubicación =====
         public ObservableCollection<ItemCatalogo> Departamentos { get; } = new();
         public ObservableCollection<ItemCatalogo> Municipios { get; } = new();
-        public ObservableCollection<CentroItem> CentrosPoblados { get; } = new();
 
         private ItemCatalogo? _selectedDepartamento;
         public ItemCatalogo? SelectedDepartamento
@@ -138,7 +163,6 @@ namespace AppPrediosDemo.ViewModels
                 {
                     PredioActual.Departamento = value?.Nombre;
                     SelectedMunicipio = null;
-                    SelectedCentro = null;
                     IdLocalizacionSeleccionada = null;
                     _ = CargarMunicipiosAsync(value);
                     ValidateLocalizacion();
@@ -157,26 +181,8 @@ namespace AppPrediosDemo.ViewModels
                 if (Set(ref _selectedMunicipio, value))
                 {
                     PredioActual.Municipio = value?.Nombre;
-                    SelectedCentro = null;
                     IdLocalizacionSeleccionada = null;
-                    _ = CargarCentrosPobladosAsync(SelectedDepartamento, value);
-                    ValidateLocalizacion();
-                    GuardarCommand.RaiseCanExecuteChanged();
-                    OnPropertyChanged(nameof(DebugInfo));
-                }
-            }
-        }
-
-        private CentroItem? _selectedCentro;
-        public CentroItem? SelectedCentro
-        {
-            get => _selectedCentro;
-            set
-            {
-                if (Set(ref _selectedCentro, value))
-                {
-                    PredioActual.CentroPoblado = value?.Nombre;
-                    IdLocalizacionSeleccionada = value?.IdLocalizacion;
+                    _ = ResolverIdLocalizacionAsync(SelectedDepartamento, value);
                     ValidateLocalizacion();
                     GuardarCommand.RaiseCanExecuteChanged();
                     OnPropertyChanged(nameof(DebugInfo));
@@ -228,12 +234,73 @@ namespace AppPrediosDemo.ViewModels
         public string? FiltroExpediente { get => _filtroExpediente; set { Set(ref _filtroExpediente, value); } }
         private string? _filtroId, _filtroFmi, _filtroExpediente;
 
+        private DateTime? _filtroFechaInforme;
+        public DateTime? FiltroFechaInforme
+        {
+            get => _filtroFechaInforme;
+            set => Set(ref _filtroFechaInforme, value);
+        }
+
+        // ===== Paginación =====
+        private const int TamañoPagina = 10; // 10 registros por página
+        private int _paginaActual = 1;
+        private int _totalRegistros = 0;
+        private int _totalPaginas = 0;
+
+        public int PaginaActual
+        {
+            get => _paginaActual;
+            private set
+            {
+                if (Set(ref _paginaActual, value))
+                {
+                    OnPropertyChanged(nameof(InfoPaginacion));
+                    OnPropertyChanged(nameof(PuedeIrAnterior));
+                    OnPropertyChanged(nameof(PuedeIrSiguiente));
+                    PaginaAnteriorCommand.RaiseCanExecuteChanged();
+                    PaginaSiguienteCommand.RaiseCanExecuteChanged();
+                }
+            }
+        }
+
+        public int TotalRegistros
+        {
+            get => _totalRegistros;
+            private set
+            {
+                if (Set(ref _totalRegistros, value))
+                {
+                    _totalPaginas = (int)Math.Ceiling((double)value / TamañoPagina);
+                    if (_totalPaginas == 0) _totalPaginas = 1;
+                    OnPropertyChanged(nameof(TotalPaginas));
+                    OnPropertyChanged(nameof(InfoPaginacion));
+                    OnPropertyChanged(nameof(PuedeIrAnterior));
+                    OnPropertyChanged(nameof(PuedeIrSiguiente));
+                    PaginaAnteriorCommand.RaiseCanExecuteChanged();
+                    PaginaSiguienteCommand.RaiseCanExecuteChanged();
+                }
+            }
+        }
+
+        public int TotalPaginas
+        {
+            get => _totalPaginas;
+            private set => Set(ref _totalPaginas, value);
+        }
+
+        public string InfoPaginacion => $"Página {PaginaActual} de {TotalPaginas} ({TotalRegistros} registros)";
+
+        public bool PuedeIrAnterior => PaginaActual > 1;
+        public bool PuedeIrSiguiente => PaginaActual < TotalPaginas;
+
         // ===== Comandos =====
         public RelayCommand NuevoCommand { get; }
         public AsyncRelayCommand GuardarCommand { get; }
         public RelayCommand CancelarCommand { get; }
         public RelayCommand BuscarRegistrosCommand { get; }
         public RelayCommand LimpiarFiltrosCommand { get; }
+        public RelayCommand PaginaAnteriorCommand { get; }
+        public RelayCommand PaginaSiguienteCommand { get; }
 
         // ===== Debug =====
         private string _debugInfo = "";
@@ -245,8 +312,12 @@ namespace AppPrediosDemo.ViewModels
         
         private void UpdateDebug()
         {
+            var errores = _errors.Count > 0 
+                ? string.Join(", ", _errors.Keys) 
+                : "ninguno";
+            
             DebugInfo =
-                $"HasErrors= {HasErrors}  |  IdLoc= {(IdLocalizacionSeleccionada?.ToString() ?? "-")}  |  " +
+                $"HasErrors= {HasErrors} ({errores})  |  IdLoc= {(IdLocalizacionSeleccionada?.ToString() ?? "-")}  |  " +
                 $"Fuente= {PredioActual.IdFuenteProceso?.ToString() ?? "-"}  |  " +
                 $"Tipo= {PredioActual.IdTipoProceso?.ToString() ?? "-"}  |  " +
                 $"Etapa= {PredioActual.IdEtapaProcesal?.ToString() ?? "-"}";
@@ -259,6 +330,8 @@ namespace AppPrediosDemo.ViewModels
             CancelarCommand = new RelayCommand(Cancelar, () => true);
             BuscarRegistrosCommand = new RelayCommand(async () => await BuscarAsync(), () => true);
             LimpiarFiltrosCommand = new RelayCommand(LimpiarFiltros, () => true);
+            PaginaAnteriorCommand = new RelayCommand(() => IrAPagina(PaginaActual - 1), () => PuedeIrAnterior);
+            PaginaSiguienteCommand = new RelayCommand(() => IrAPagina(PaginaActual + 1), () => PuedeIrSiguiente);
             PredioActual = new Predio();
 
             Modo = ModoFormulario.Ninguno;
@@ -304,7 +377,6 @@ namespace AppPrediosDemo.ViewModels
                 // Asignación y revisión obligatorios
                 !string.IsNullOrWhiteSpace(PredioActual.AbogadoSustanciadorAsignado) &&
                 !string.IsNullOrWhiteSpace(PredioActual.AbogadoRevisorAsignado) &&
-                PredioActual.FechaEntregaARevisor.HasValue &&
                 PredioActual.FechaAsignacionReparto.HasValue;
         }
 
@@ -364,12 +436,21 @@ namespace AppPrediosDemo.ViewModels
 
             await CargarTiposViabilidadAsync();
             await CargarTiposNoViabilidadAsync();
+
+            await CargarTiposDocumentoAsync();
         }
 
         private static void Rellenar<T>(ObservableCollection<T> target, IEnumerable<T> data)
         {
             target.Clear();
             foreach (var x in data) target.Add(x);
+        }
+
+        // Método auxiliar para agregar opción vacía a colecciones de CatalogOption
+        private static void AgregarOpcionVacia(ObservableCollection<CatalogOption> target)
+        {
+            // Insertar al inicio un elemento con Id = 0 y Nombre vacío para representar "sin selección"
+            target.Insert(0, new CatalogOption { Id = 0, Nombre = "" });
         }
 
         private async Task CargarTipoProcesosAsync()
@@ -383,6 +464,7 @@ namespace AppPrediosDemo.ViewModels
                     .Select(x => new CatalogOption { Id = x.IdTipoProceso, Nombre = x.NombreTipoProceso })
                     .ToListAsync();
                 Rellenar(TipoProcesos, data);
+                AgregarOpcionVacia(TipoProcesos);
             }
             catch
             {
@@ -400,6 +482,7 @@ namespace AppPrediosDemo.ViewModels
                     .Select(x => new CatalogOption { Id = x.IdFuenteProceso, Nombre = x.NombreFuenteProceso })
                     .ToListAsync();
                 Rellenar(FuentesProceso, data);
+                AgregarOpcionVacia(FuentesProceso);
             }
             catch
             {
@@ -417,6 +500,7 @@ namespace AppPrediosDemo.ViewModels
                     .Select(x => new CatalogOption { Id = x.IdEtapaProcesal, Nombre = x.NombreEtapaProcesal })
                     .ToListAsync();
                 Rellenar(EtapasProcesales, data);
+                AgregarOpcionVacia(EtapasProcesales);
             }
             catch
             {
@@ -441,9 +525,7 @@ namespace AppPrediosDemo.ViewModels
                     Departamentos.Add(new ItemCatalogo(r.CodigoDepartamento, r.NombreDepartamento));
 
                 Municipios.Clear();
-                CentrosPoblados.Clear();
                 SelectedMunicipio = null;
-                SelectedCentro = null;
                 IdLocalizacionSeleccionada = null;
                 ValidateLocalizacion();
                 UpdateDebug();
@@ -458,9 +540,7 @@ namespace AppPrediosDemo.ViewModels
             try
             {
                 Municipios.Clear();
-                CentrosPoblados.Clear();
                 SelectedMunicipio = null;
-                SelectedCentro = null;
                 IdLocalizacionSeleccionada = null;
 
                 if (departamento is null) { ValidateLocalizacion(); UpdateDebug(); return; }
@@ -484,34 +564,48 @@ namespace AppPrediosDemo.ViewModels
             {
             }
         }
-
-        private async Task CargarCentrosPobladosAsync(ItemCatalogo? departamento, ItemCatalogo? municipio)
+        private async Task ResolverIdLocalizacionAsync(ItemCatalogo? departamento, ItemCatalogo? municipio)
         {
             try
             {
-                CentrosPoblados.Clear();
-                SelectedCentro = null;
                 IdLocalizacionSeleccionada = null;
 
-                if (departamento is null || municipio is null) { ValidateLocalizacion(); UpdateDebug(); return; }
+                if (departamento is null || municipio is null)
+                {
+                    ValidateLocalizacion();
+                    UpdateDebug();
+                    return;
+                }
 
                 using var ctx = new ViabilidadContext();
-                var raw = await ctx.Localizacions
+                var loc = await ctx.Localizacions
                     .AsNoTracking()
                     .Where(x => x.CodigoDepartamento == departamento.Codigo &&
                                 x.CodigoMunicipio == municipio.Codigo)
-                    .Select(x => new { x.CodigoCentroPoblado, x.NombreCentroPoblado, x.IdLocalizacion })
-                    .OrderBy(x => x.NombreCentroPoblado)
-                    .ToListAsync();
+                    .OrderBy(x => x.IdLocalizacion)
+                    .FirstOrDefaultAsync();
 
-                foreach (var r in raw)
-                    CentrosPoblados.Add(new CentroItem(r.CodigoCentroPoblado, r.NombreCentroPoblado, r.IdLocalizacion));
+                if (loc is null)
+                {
+                    MessageBox.Show(
+                        "No se encontró una localización con el departamento y municipio seleccionados. " +
+                        "Verifique que la información exista en el catálogo.",
+                        "Localización no encontrada",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    ValidateLocalizacion();
+                    return;
+                }
 
+                IdLocalizacionSeleccionada = loc.IdLocalizacion;
+                PredioActual.Departamento = loc.NombreDepartamento;
+                PredioActual.Municipio = loc.NombreMunicipio;
                 ValidateLocalizacion();
                 UpdateDebug();
             }
-            catch
+            catch (Exception ex)
             {
+                MessageBox.Show("Error al resolver localización:\n" + ex.Message, "Localización", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -527,6 +621,7 @@ namespace AppPrediosDemo.ViewModels
                     .ToListAsync();
 
                 TiposInforme.Clear();
+                AgregarOpcionVacia(TiposInforme);
                 foreach (var item in data) TiposInforme.Add(item);
             }
             catch
@@ -546,6 +641,7 @@ namespace AppPrediosDemo.ViewModels
                     .ToListAsync();
 
                 TiposEstadoRevision.Clear();
+                AgregarOpcionVacia(TiposEstadoRevision);
                 foreach (var item in data) TiposEstadoRevision.Add(item);
             }
             catch
@@ -563,7 +659,10 @@ namespace AppPrediosDemo.ViewModels
                     .AsNoTracking()
                     .OrderBy(x => x.NombreTipoViabilidad)
                     .ToListAsync();
-                TiposViabilidad = new ObservableCollection<TipoViabilidad>(data);
+                TiposViabilidad = new ObservableCollection<TipoViabilidad>();
+                // Agregar opción vacía al inicio (Id = 0 representa "sin selección")
+                TiposViabilidad.Add(new TipoViabilidad { IdTipoViabilidad = 0, NombreTipoViabilidad = "" });
+                foreach (var item in data) TiposViabilidad.Add(item);
                 OnPropertyChanged(nameof(TiposViabilidad));
             }
             catch { }
@@ -578,8 +677,29 @@ namespace AppPrediosDemo.ViewModels
                     .AsNoTracking()
                     .OrderBy(x => x.NombreTipoNoViabilidad)
                     .ToListAsync();
-                TiposNoViabilidad = new ObservableCollection<TipoNoViabilidad>(data);
+                TiposNoViabilidad = new ObservableCollection<TipoNoViabilidad>();
+                // Agregar opción vacía al inicio (Id = 0 representa "sin selección")
+                TiposNoViabilidad.Add(new TipoNoViabilidad { IdTipoNoViabilidad = 0, NombreTipoNoViabilidad = "" });
+                foreach (var item in data) TiposNoViabilidad.Add(item);
                 OnPropertyChanged(nameof(TiposNoViabilidad));
+            }
+            catch { }
+        }
+
+        private async Task CargarTiposDocumentoAsync()
+        {
+            try
+            {
+                using var ctx = new ViabilidadContext();
+                var data = await ctx.TipoDocumentos
+                    .AsNoTracking()
+                    .OrderBy(x => x.NombreTipoDocumento)
+                    .ToListAsync();
+                TiposDocumento = new ObservableCollection<TipoDocumento>();
+                // Agregar opción vacía al inicio (Id = 0 representa "sin selección")
+                TiposDocumento.Add(new TipoDocumento { IdTipoDocumento = 0, NombreTipoDocumento = "" });
+                foreach (var item in data) TiposDocumento.Add(item);
+                OnPropertyChanged(nameof(TiposDocumento));
             }
             catch { }
         }
@@ -609,8 +729,12 @@ namespace AppPrediosDemo.ViewModels
         {
             const string key = nameof(IdLocalizacionSeleccionada);
             ClearErrors(key);
-            if (!IdLocalizacionSeleccionada.HasValue)
-                AddError(key, "Seleccione departamento, municipio y centro poblado.");
+            if (SelectedDepartamento is null)
+                AddError(key, "Seleccione un departamento.");
+            else if (SelectedMunicipio is null)
+                AddError(key, "Seleccione un municipio.");
+            else if (!IdLocalizacionSeleccionada.HasValue)
+                AddError(key, "No se pudo resolver la localización para los datos seleccionados.");
             GuardarCommand.RaiseCanExecuteChanged();
         }
 
@@ -620,15 +744,8 @@ namespace AppPrediosDemo.ViewModels
             ValidateRequiredMaxLen(K(nameof(PredioActual.ID)), PredioActual.ID, 30);
             ValidateRequiredMaxLen(K(nameof(PredioActual.FMI)), PredioActual.FMI, 100);
 
-            // Identificación del titular (sigue igual, opcional)
-            if (!string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion))
-            {
-                ValidateRegex(
-                    K(nameof(PredioActual.NumeroIdentificacion)),
-                    PredioActual.NumeroIdentificacion,
-                    @"^\d{1,19}([.-]?\d{1,19})*$",
-                    "Ingrese solo números (opcional . o -).");
-            }
+            // Identificación del titular (validación de coherencia tipo-número)
+            ValidateIdentificacionSegunPrefijo();
 
             // Áreas:
             // - Registral: opcional, pero no negativa
@@ -648,7 +765,6 @@ namespace AppPrediosDemo.ViewModels
             // Asignación y revisión: nuevos obligatorios
             ValidateRequiredString(K(nameof(PredioActual.AbogadoSustanciadorAsignado)), PredioActual.AbogadoSustanciadorAsignado);
             ValidateRequiredString(K(nameof(PredioActual.AbogadoRevisorAsignado)), PredioActual.AbogadoRevisorAsignado);
-            ValidateDateReq(K(nameof(PredioActual.FechaEntregaARevisor)), PredioActual.FechaEntregaARevisor);
             ValidateDateReq(K(nameof(PredioActual.FechaAsignacionReparto)), PredioActual.FechaAsignacionReparto);
 
             ValidateNumeroReparto();
@@ -721,23 +837,54 @@ namespace AppPrediosDemo.ViewModels
             if (!int.TryParse(v, out _))
                 AddError(key, "# Reparto debe ser un número entero.");
         }
-        private bool ValidarCamposCriticosAntesDeGuardar()
+
+        private void ValidateIdentificacionSegunPrefijo()
         {
-            // 1) Número de identificación (CC/NIT):
-            if (!string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion))
+            string keyNumero = K(nameof(PredioActual.NumeroIdentificacion));
+            string keyTipo = K(nameof(PredioActual.IdTipoDocumento));
+            
+            ClearErrors(keyNumero);
+            ClearErrors(keyTipo);
+
+            bool tieneNumero = !string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion);
+            bool tieneTipo = PredioActual.IdTipoDocumento.HasValue;
+
+            // REGLA: Si uno tiene valor, el otro es obligatorio
+            if (tieneTipo && !tieneNumero)
             {
-                if (!System.Text.RegularExpressions.Regex.IsMatch(
-                        PredioActual.NumeroIdentificacion,
-                        @"^\d{1,19}([.-]?\d{1,19})*$"))
-                {
-                    MessageBox.Show(
-                        "Número de identificación inválido. Use solo números (opcionalmente . o -).",
-                        "Validación");
-                    return false;
-                }
+                AddError(keyNumero, "Ingrese el número de identificación.");
+                return;
             }
 
-            // 2) # Reparto: solo enteros
+            if (tieneNumero && !tieneTipo)
+            {
+                AddError(keyTipo, "Seleccione el tipo de documento.");
+                AddError(keyNumero, "Primero debe seleccionar el tipo de documento.");
+                return;
+            }
+
+            // Si ambos están vacíos, es válido (campos opcionales como conjunto)
+            if (!tieneNumero && !tieneTipo)
+                return;
+
+            // A partir de aquí, ambos tienen valor, validar formato del número
+            // El campo Identificacion en BD es bigint, por lo tanto SOLO ACEPTA NÚMEROS
+            // El prefijo del catálogo es solo informativo, NO se guarda en la identificación
+            if (!System.Text.RegularExpressions.Regex.IsMatch(
+                PredioActual.NumeroIdentificacion!,
+                @"^\d+$"))
+            {
+                AddError(keyNumero, "Ingrese solo números.");
+            }
+        }
+        
+        private bool ValidarCamposCriticosAntesDeGuardar()
+        {
+            // La validación de identificación ya se hace en ValidateIdentificacionSegunPrefijo()
+            // que se ejecuta automáticamente. Si HasErrors es false, significa que pasó todas
+            // las validaciones incluyendo la de identificación.
+
+            // Solo validamos # Reparto aquí (campo numérico especial)
             if (!string.IsNullOrWhiteSpace(PredioActual.NumeroReparto) &&
                 !int.TryParse(PredioActual.NumeroReparto, out _))
             {
@@ -757,9 +904,7 @@ namespace AppPrediosDemo.ViewModels
             PredioActual = new Predio();
             SelectedDepartamento = null;
             SelectedMunicipio = null;
-            SelectedCentro = null;
             Municipios.Clear();
-            CentrosPoblados.Clear();
             IdLocalizacionSeleccionada = null;
             ResultadosBusqueda.Clear();
             ResultadoSeleccionado = null;
@@ -779,9 +924,7 @@ namespace AppPrediosDemo.ViewModels
             // 2) Cascada de localización (combo de depto/muni/centro)
             SelectedDepartamento = null;
             SelectedMunicipio = null;
-            SelectedCentro = null;
             Municipios.Clear();
-            CentrosPoblados.Clear();
             IdLocalizacionSeleccionada = null;
 
             // 3) Medidas procesales (Gravámenes y afectaciones)
@@ -812,9 +955,7 @@ namespace AppPrediosDemo.ViewModels
             // Localización y combos en cascada
             SelectedDepartamento = null;
             SelectedMunicipio = null;
-            SelectedCentro = null;
             Municipios.Clear();
-            CentrosPoblados.Clear();
             IdLocalizacionSeleccionada = null;
 
             // Medidas procesales (pestaña Gravámenes y afectaciones)
@@ -926,6 +1067,7 @@ namespace AppPrediosDemo.ViewModels
                     Identificacion = string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion)
                         ? (long?)null
                         : long.Parse(new string(PredioActual.NumeroIdentificacion.Where(char.IsDigit).ToArray())),
+                    IdTipoDocumento = PredioActual.IdTipoDocumento,
                     NaturalezaJuridica = PredioActual.AnalisisNaturalezaUltimaTradicion,
                     AcreditacionPropiedad = PredioActual.TituloOriginario
                 };
@@ -1094,6 +1236,7 @@ namespace AppPrediosDemo.ViewModels
                 et.Identificacion = string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion)
                     ? (long?)null
                     : long.Parse(new string(PredioActual.NumeroIdentificacion.Where(char.IsDigit).ToArray()));
+                et.IdTipoDocumento = PredioActual.IdTipoDocumento;
                 et.NaturalezaJuridica = PredioActual.AnalisisNaturalezaUltimaTradicion;
                 et.AcreditacionPropiedad = PredioActual.TituloOriginario;
 
@@ -1242,17 +1385,29 @@ namespace AppPrediosDemo.ViewModels
         // ===== Buscar y cargar =====
         private async Task BuscarAsync()
         {
+            // Resetear a la primera página cuando se hace una nueva búsqueda
+            PaginaActual = 1;
+            await CargarPaginaAsync();
+        }
+
+        private async Task CargarPaginaAsync()
+        {
             try
             {
                 if (string.IsNullOrWhiteSpace(FiltroId) &&
                     string.IsNullOrWhiteSpace(FiltroFmi) &&
-                    string.IsNullOrWhiteSpace(FiltroExpediente))
+                    string.IsNullOrWhiteSpace(FiltroExpediente) &&
+                    !FiltroFechaInforme.HasValue)
                 {
                     MessageBox.Show("Ingrese al menos un filtro.");
                     return;
                 }
 
+                IsBusy = true;
+
                 using var ctx = new ViabilidadContext();
+                
+                // Construir la consulta base con filtros
                 var q = ctx.RegistroProcesos.AsNoTracking().AsQueryable();
 
                 if (!string.IsNullOrWhiteSpace(FiltroId))
@@ -1261,43 +1416,107 @@ namespace AppPrediosDemo.ViewModels
                     q = q.Where(x => x.FMI.StartsWith(FiltroFmi));
                 if (!string.IsNullOrWhiteSpace(FiltroExpediente))
                     q = q.Where(x => x.NumeroExpediente != null && x.NumeroExpediente.StartsWith(FiltroExpediente));
+                
+                // Filtro por Fecha Informe (desde ConceptoFinal)
+                if (FiltroFechaInforme.HasValue)
+                {
+                    var fechaFiltro = FiltroFechaInforme.Value.Date;
+                    q = q.Where(x => x.ConceptoFinals.Any(cf => 
+                        cf.FechaInforme.HasValue && 
+                        cf.FechaInforme.Value.Date == fechaFiltro));
+                }
 
+                // Contar el total de registros (consulta eficiente, solo cuenta)
+                TotalRegistros = await q.CountAsync();
+
+                if (TotalRegistros == 0)
+                {
+                    ResultadosBusqueda.Clear();
+                    MessageBox.Show("Sin resultados.");
+                    return;
+                }
+
+                // Asegurar que la página actual sea válida
+                if (PaginaActual > TotalPaginas)
+                    PaginaActual = TotalPaginas;
+                if (PaginaActual < 1)
+                    PaginaActual = 1;
+
+                // Calcular el skip basado en la página actual
+                int skip = (PaginaActual - 1) * TamañoPagina;
+
+                // Cargar solo los registros de la página actual (consulta eficiente con Skip/Take)
                 var data = await q
-                .OrderByDescending(x => x.IdRegistroProceso)
-                .Take(5)
-                .Select(x => new PredioListado(
-                    x.IdRegistroProceso,
-                    x.IdPostulacion,  // ID que se mostrará
+                    .OrderByDescending(x => x.IdRegistroProceso)
+                    .Skip(skip)
+                    .Take(TamañoPagina)
+                    .Select(x => new PredioListado(
+                        x.IdRegistroProceso,
+                        x.IdPostulacion,  // ID que se mostrará
 
-                    x.FMI,
-                    x.NumeroExpediente,
+                        x.FMI,
+                        x.NumeroExpediente,
+                        
+                        // Fuente: nombre desde FuenteProceso
+                        x.IdFuenteProcesoNavigation != null 
+                            ? x.IdFuenteProcesoNavigation.NombreFuenteProceso 
+                            : null,
+                        
+                        // Viabilidad jurídica: desde ConceptoFinal usando la relación de navegación
+                        x.ConceptoFinals
+                            .Where(cf => cf.IdTipoViabilidadNavigation != null)
+                            .Select(cf => cf.IdTipoViabilidadNavigation!.NombreTipoViabilidad)
+                            .FirstOrDefault(),
+                        
+                        // Causal no viabilidad: desde ConceptoFinal usando la relación de navegación
+                        x.ConceptoFinals
+                            .Where(cf => cf.IdTipoNoViabilidadNavigation != null)
+                            .Select(cf => cf.IdTipoNoViabilidadNavigation!.NombreTipoNoViabilidad)
+                            .FirstOrDefault(),
 
-                    // desde ConceptoFinal (si existe)
-                    x.ConceptoFinals
-                        .Select(cf => cf.AbogadoSustanciadorAsignado)
-                        .FirstOrDefault(),
-                    x.ConceptoFinals
-                        .Select(cf => cf.AbogadoRevisorAsignado)
-                        .FirstOrDefault(),
-                    x.ConceptoFinals
-                        .Select(cf => cf.FechaAsignacionReparto)
-                        .FirstOrDefault(),
-                    x.ConceptoFinals
-                        .Select(cf => cf.FechaEntregaARevisor)
-                        .FirstOrDefault()
-                ))
-                .ToListAsync();
+                        // desde ConceptoFinal (si existe)
+                        x.ConceptoFinals
+                            .Select(cf => cf.AbogadoSustanciadorAsignado)
+                            .FirstOrDefault(),
+                        x.ConceptoFinals
+                            .Select(cf => cf.AbogadoRevisorAsignado)
+                            .FirstOrDefault(),
+                        x.ConceptoFinals
+                            .Select(cf => cf.FechaAsignacionReparto)
+                            .FirstOrDefault(),
+                        x.ConceptoFinals
+                            .Select(cf => cf.FechaEntregaARevisor)
+                            .FirstOrDefault(),
+                        x.ConceptoFinals
+                            .Select(cf => cf.FechaInforme)
+                            .FirstOrDefault()
+                    ))
+                    .ToListAsync();
 
                 ResultadosBusqueda.Clear();
                 foreach (var r in data) ResultadosBusqueda.Add(r);
 
-                if (ResultadosBusqueda.Count == 0)
-                    MessageBox.Show("Sin resultados.");
+                // Actualizar estados de los comandos de paginación
+                PaginaAnteriorCommand.RaiseCanExecuteChanged();
+                PaginaSiguienteCommand.RaiseCanExecuteChanged();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("BuscarAsync:\n" + ex.Message);
+                MessageBox.Show("Error al cargar resultados:\n" + ex.Message);
             }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private async void IrAPagina(int nuevaPagina)
+        {
+            if (nuevaPagina < 1 || nuevaPagina > TotalPaginas)
+                return;
+
+            PaginaActual = nuevaPagina;
+            await CargarPaginaAsync();
         }
 
         private async Task CargarPredioDesdeRegistroAsync(long idRegistroProceso)
@@ -1351,6 +1570,7 @@ namespace AppPrediosDemo.ViewModels
                     PredioActual.NombrePropietarios = et.NombrePropietario;
                     PredioActual.ApellidoPropietario = et.ApellidoPropietario;
                     PredioActual.NumeroIdentificacion = et.Identificacion?.ToString();
+                    PredioActual.IdTipoDocumento = et.IdTipoDocumento;
 
                     PredioActual.TituloOriginario = et.AcreditacionPropiedad;
                     PredioActual.AnalisisNaturalezaUltimaTradicion = et.NaturalezaJuridica;
@@ -1374,13 +1594,7 @@ namespace AppPrediosDemo.ViewModels
                         var mun = Municipios.FirstOrDefault(m => m.Codigo == loc.CodigoMunicipio);
                         SelectedMunicipio = mun;
                         if (mun is not null)
-                        {
-                            await CargarCentrosPobladosAsync(dep, mun);
-                            var cen = CentrosPoblados.FirstOrDefault(c =>
-                                c.Codigo == loc.CodigoCentroPoblado &&
-                                c.IdLocalizacion == loc.IdLocalizacion);
-                            SelectedCentro = cen;
-                        }
+                            await ResolverIdLocalizacionAsync(dep, mun);
                     }
                 }
 
@@ -1462,8 +1676,11 @@ namespace AppPrediosDemo.ViewModels
             FiltroId = null;
             FiltroFmi = null;
             FiltroExpediente = null;
+            FiltroFechaInforme = null;
             ResultadosBusqueda.Clear();
             ResultadoSeleccionado = null;
+            PaginaActual = 1;
+            TotalRegistros = 0;
         }
 
         // ===== Predio change hook =====
@@ -1487,14 +1704,10 @@ namespace AppPrediosDemo.ViewModels
                     ValidateDecimalReq(K(nameof(PredioActual.AreaCalculada)), PredioActual.AreaCalculada);
                     break;
                 case nameof(Predio.NumeroIdentificacion):
-                    if (!string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion))
-                        ValidateRegex(
-                            K(nameof(PredioActual.NumeroIdentificacion)),
-                            PredioActual.NumeroIdentificacion,
-                            @"^\d{1,19}([.-]?\d{1,19})*$",
-                            "Ingrese solo números (opcional . o -).");
-                    else
-                        ClearErrors(K(nameof(PredioActual.NumeroIdentificacion)));
+                case nameof(Predio.IdTipoDocumento):
+                    ValidateIdentificacionSegunPrefijo();
+                    OnPropertyChanged(nameof(PuedeEditarIdentificacion));
+                    OnPropertyChanged(nameof(PrefijoTipoDocumentoSeleccionado));
                     break;
                 case nameof(Predio.AbogadoSustanciadorAsignado):
                     ValidateRequiredString(
@@ -1505,11 +1718,6 @@ namespace AppPrediosDemo.ViewModels
                     ValidateRequiredString(
                         K(nameof(PredioActual.AbogadoRevisorAsignado)),
                         PredioActual.AbogadoRevisorAsignado);
-                    break;
-                case nameof(Predio.FechaEntregaARevisor):
-                    ValidateDateReq(
-                        K(nameof(PredioActual.FechaEntregaARevisor)),
-                        PredioActual.FechaEntregaARevisor);
                     break;
                 case nameof(Predio.FechaAsignacionReparto):
                     ValidateDateReq(

@@ -53,9 +53,6 @@ namespace AppPrediosDemo.Models
         private string? mun;
         public string? Municipio { get => mun; set => Set(ref mun, value); }
 
-        private string? centro;
-        public string? CentroPoblado { get => centro; set => Set(ref centro, value); }
-
         private string? cir;
         public string? CirculoRegistral { get => cir; set => Set(ref cir, value); }
 
@@ -77,6 +74,9 @@ namespace AppPrediosDemo.Models
 
         private string? ni;
         public string? NumeroIdentificacion { get => ni; set => Set(ref ni, value); }
+
+        private byte? idTipoDoc;
+        public byte? IdTipoDocumento { get => idTipoDoc; set => Set(ref idTipoDoc, value); }
 
         private string? to;
         public string? TituloOriginario { get => to; set => Set(ref to, value); }

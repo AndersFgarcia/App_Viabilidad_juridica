@@ -25,6 +25,7 @@ namespace AppPrediosDemo.Models
         public virtual DbSet<ConceptoFinal> ConceptoFinals { get; set; } = null!;
         public virtual DbSet<TipoEstadoRevision> TipoEstadoRevisions { get; set; } = null!;
         public virtual DbSet<TipoInforme> TipoInformes { get; set; } = null!;
+        public virtual DbSet<TipoDocumento> TipoDocumentos { get; set; } = null!;
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -163,6 +164,12 @@ namespace AppPrediosDemo.Models
                  .HasForeignKey(x => x.IdRegistroProceso)
                  .OnDelete(DeleteBehavior.Restrict)
                  .HasConstraintName("FK_IdRegistroProceso");
+
+                e.HasOne(x => x.IdTipoDocumentoNavigation)
+                 .WithMany(p => p.EstudioTerrenos)
+                 .HasForeignKey(x => x.IdTipoDocumento)
+                 .OnDelete(DeleteBehavior.Restrict)
+                 .HasConstraintName("FK_EstudioTerreno_TipoDocumento");
             });
 
             // ===== Transaccional: MedidaProcesal =====
@@ -315,6 +322,26 @@ namespace AppPrediosDemo.Models
 
                 e.Property(x => x.NombreTipoInforme)
                  .HasMaxLength(100)
+                 .IsUnicode(false);
+            });
+
+            // ===== Catálogo: TipoDocumento =====
+            mb.Entity<TipoDocumento>(e =>
+            {
+                e.ToTable("TipoDocumento", "Catalogo");
+
+                e.HasKey(x => x.IdTipoDocumento)
+                 .HasName("PK_IdTipoDocumento");
+
+                e.Property(x => x.IdTipoDocumento)
+                 .ValueGeneratedNever();
+
+                e.Property(x => x.NombreTipoDocumento)
+                 .HasMaxLength(100)
+                 .IsUnicode(false);
+
+                e.Property(x => x.PrefijoTipoDocumento)
+                 .HasMaxLength(25)
                  .IsUnicode(false);
             });
 

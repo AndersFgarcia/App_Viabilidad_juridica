@@ -74,6 +74,7 @@
                     </Setter>
                 </Style>
         <infra:DecimalConverterComaSeparator x:Key="DecimalConverterComaSeparator" />
+        <infra:NullToZeroConverter x:Key="NullToZeroConverter" />
         <Style x:Key="MultilineTextBox" TargetType="TextBox">
             <Setter Property="AcceptsReturn" Value="True" />
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -150,54 +151,83 @@
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="200"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="400"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="140"/>
-                                    <ColumnDefinition Width="16"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="140"/>
-                                    <ColumnDefinition Width="16"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="160"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
+                                <!-- Primera fila: Filtros de texto (responsive) -->
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MinWidth="140"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*" MinWidth="140"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*" MinWidth="160"/>
+                                    </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="ID" Style="{StaticResource LabelCell}"/>
-                                <TextBox   Grid.Row="0" Grid.Column="1"
-                                            Text="{Binding FiltroId, UpdateSourceTrigger=PropertyChanged}" 
-                                            Style="{StaticResource InputCell}"/>
+                                    <!-- Filtro ID -->
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="ID" Style="{StaticResource LabelCell}" Margin="16,8,12,4"/>
+                                        <TextBox Text="{Binding FiltroId, UpdateSourceTrigger=PropertyChanged}" 
+                                                 Style="{StaticResource InputCell}" 
+                                                 Margin="16,0,0,0"/>
+                                    </StackPanel>
 
-                                <TextBlock Grid.Row="0" Grid.Column="3" Text="FMI" Style="{StaticResource LabelCell}"/>
-                                <TextBox   Grid.Row="0" Grid.Column="4"
-                                            Text="{Binding FiltroFmi, UpdateSourceTrigger=PropertyChanged}" 
-                                            Style="{StaticResource InputCell}"/>
+                                    <!-- Filtro FMI -->
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="FMI" Style="{StaticResource LabelCell}" Margin="16,8,12,4"/>
+                                        <TextBox Text="{Binding FiltroFmi, UpdateSourceTrigger=PropertyChanged}" 
+                                                 Style="{StaticResource InputCell}" 
+                                                 Margin="16,0,0,0"/>
+                                    </StackPanel>
 
-                                <TextBlock Grid.Row="0" Grid.Column="6" Text="No. Expediente" Style="{StaticResource LabelCell}"/>
-                                <TextBox   Grid.Row="0" Grid.Column="7"
-                                            Text="{Binding FiltroExpediente, UpdateSourceTrigger=PropertyChanged}" 
-                                            Style="{StaticResource InputCell}"/>
+                                    <!-- Filtro No. Expediente -->
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="No. Expediente" Style="{StaticResource LabelCell}" Margin="16,8,12,4"/>
+                                        <TextBox Text="{Binding FiltroExpediente, UpdateSourceTrigger=PropertyChanged}" 
+                                                 Style="{StaticResource InputCell}" 
+                                                 Margin="16,0,16,0"/>
+                                    </StackPanel>
+                                </Grid>
 
-                                <WrapPanel Grid.Row="0" Grid.Column="9"
-                                           Orientation="Horizontal"
-                                           HorizontalAlignment="Right"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0,0,0">
-                                    <Button Content="Buscar"  
-                                            Width="110" 
-                                            Command="{Binding BuscarRegistrosCommand}" 
-                                            Margin="0,0,8,0"
-                                            Style="{StaticResource PrimaryButton}"/>
-                                    <Button Content="Limpiar" 
-                                            Width="110" 
-                                            Command="{Binding LimpiarFiltrosCommand}"
-                                            Style="{StaticResource SecondaryButton}"/>
-                                </WrapPanel>
+                                <!-- Segunda fila: Filtro de fecha y botones (responsive) -->
+                                <Grid Grid.Row="1" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" MinWidth="200"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
 
-                                <DataGrid Grid.Row="1" Grid.ColumnSpan="10" Margin="0,8,0,0"
+                                    <!-- Filtro Fecha Informe -->
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Fecha Informe" Style="{StaticResource LabelCell}" Margin="16,0,12,4"/>
+                                        <DatePicker SelectedDate="{Binding FiltroFechaInforme, UpdateSourceTrigger=PropertyChanged}" 
+                                                    Style="{StaticResource DatePickerStyle}" 
+                                                    Margin="16,0,0,0"
+                                                    MinWidth="180"
+                                                    HorizontalAlignment="Left"/>
+                                    </StackPanel>
+
+                                    <!-- Botones de acción -->
+                                    <WrapPanel Grid.Column="2"
+                                               Orientation="Horizontal"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Bottom"
+                                               Margin="0,0,16,0">
+                                        <Button Content="Buscar"  
+                                                MinWidth="110" 
+                                                Command="{Binding BuscarRegistrosCommand}" 
+                                                Margin="0,0,8,0"
+                                                Style="{StaticResource PrimaryButton}"/>
+                                        <Button Content="Limpiar" 
+                                                MinWidth="110" 
+                                                Command="{Binding LimpiarFiltrosCommand}"
+                                                Style="{StaticResource SecondaryButton}"/>
+                                    </WrapPanel>
+                                </Grid>
+
+                                <DataGrid Grid.Row="2" Margin="0,8,0,0"
                   ItemsSource="{Binding ResultadosBusqueda}"
                   SelectedItem="{Binding ResultadoSeleccionado}"
                   AutoGenerateColumns="False"
@@ -244,6 +274,55 @@
                                     </DataGrid.Columns>
 
                                 </DataGrid>
+
+                                <!-- Controles de Paginación -->
+                                <Border Grid.Row="3" 
+                                        Grid.ColumnSpan="10"
+                                        Margin="0,8,0,0"
+                                        Padding="8,4"
+                                        Background="{StaticResource SurfaceColor}"
+                                        BorderBrush="{StaticResource BorderColor}"
+                                        BorderThickness="0,1,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Información de paginación -->
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding InfoPaginacion}"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="12"
+                                                   Foreground="{StaticResource TextSecondaryColor}"
+                                                   Margin="8,0,0,0"/>
+
+                                        <!-- Botones de navegación -->
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    HorizontalAlignment="Right">
+                                            <Button Content="◄ Anterior"
+                                                    MinWidth="120"
+                                                    Width="Auto"
+                                                    Height="28"
+                                                    Padding="8,0"
+                                                    Command="{Binding PaginaAnteriorCommand}"
+                                                    IsEnabled="{Binding PuedeIrAnterior}"
+                                                    Margin="0,0,8,0"
+                                                    Style="{StaticResource SecondaryButton}"
+                                                    FontSize="11"/>
+                                            <Button Content="Siguiente ►"
+                                                    MinWidth="120"
+                                                    Width="Auto"
+                                                    Height="28"
+                                                    Padding="8,0"
+                                                    Command="{Binding PaginaSiguienteCommand}"
+                                                    IsEnabled="{Binding PuedeIrSiguiente}"
+                                                    Style="{StaticResource SecondaryButton}"
+                                                    FontSize="11"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
                             </Grid>
                         </GroupBox>
 
@@ -310,7 +389,7 @@
                               ItemsSource="{Binding FuentesProceso}"
                               DisplayMemberPath="Nombre"
                               SelectedValuePath="Id"
-                              SelectedValue="{Binding PredioActual.IdFuenteProceso, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              SelectedValue="{Binding PredioActual.IdFuenteProceso, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToZeroConverter}}"
                               IsEnabled="{Binding PuedeEditarCampos}"/>
                             </Grid>
                         </GroupBox>
@@ -333,7 +412,7 @@
                               ItemsSource="{Binding TipoProcesos}"
                               DisplayMemberPath="Nombre"
                               SelectedValuePath="Id"
-                              SelectedValue="{Binding PredioActual.IdTipoProceso, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              SelectedValue="{Binding PredioActual.IdTipoProceso, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToZeroConverter}}"
                               IsEnabled="{Binding PuedeEditarCampos}"/>
 
                                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Etapa procesal" Style="{StaticResource LabelCell}"/>
@@ -341,7 +420,7 @@
                               ItemsSource="{Binding EtapasProcesales}"
                               DisplayMemberPath="Nombre"
                               SelectedValuePath="Id"
-                              SelectedValue="{Binding PredioActual.IdEtapaProcesal, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              SelectedValue="{Binding PredioActual.IdEtapaProcesal, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToZeroConverter}}"
                               IsEnabled="{Binding PuedeEditarCampos}"/>
 
                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="ID ORFEO" Style="{StaticResource LabelCell}"/>
@@ -393,21 +472,14 @@
                                           IsEditable="False"
                                           IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Centro poblado" Style="{StaticResource LabelCell}"/>
-                                <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ComboCell}"
-                                          ItemsSource="{Binding CentrosPoblados}"
-                                          SelectedItem="{Binding SelectedCentro, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          DisplayMemberPath="Nombre"
-                                          IsEnabled="{Binding PuedeEditarCampos}"/>
-
-                                <TextBlock Grid.Row="1" Grid.Column="2" Text="Círculo registral" Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="1" Grid.Column="3"
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Círculo registral" Style="{StaticResource LabelCell}"/>
+                                <TextBox Grid.Row="1" Grid.Column="1"
                                          Text="{Binding PredioActual.CirculoRegistral, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          Style="{StaticResource InputCell}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Área registral" Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="2" Grid.Column="1"
+                                <TextBlock Grid.Row="1" Grid.Column="2" Text="Área registral" Style="{StaticResource LabelCell}"/>
+                                <TextBox Grid.Row="1" Grid.Column="3"
                                          Style="{StaticResource TextInputWithValidation}"
                                          IsEnabled="{Binding PuedeEditarCampos}"
                                          infra:DecimalInputBehavior.AllowDecimal="True">
@@ -427,8 +499,8 @@
                                 </TextBox>
 
 
-                                <TextBlock Grid.Row="2" Grid.Column="2" Text="Área calculada" Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="2" Grid.Column="3"
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Área calculada" Style="{StaticResource LabelCell}"/>
+                                <TextBox Grid.Row="2" Grid.Column="1"
                                          Style="{StaticResource TextInputWithValidation}"
                                          IsEnabled="{Binding PuedeEditarCampos}"
                                          infra:DecimalInputBehavior.AllowDecimal="True">
@@ -480,9 +552,29 @@
                                 <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PredioActual.ApellidoPropietario, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputCell}" IsEnabled="{Binding PuedeEditarCampos}"/>
 
                                 <TextBlock Grid.Row="1" Grid.Column="2"
-                                           Text="Número identificación (CC/NIT)"
+                                           Text="Tipo documento"
                                            Style="{StaticResource LabelCell}"/>
-                                <TextBox Grid.Row="1" Grid.Column="3"
+                                <ComboBox Grid.Row="1" Grid.Column="3"
+                                          Style="{StaticResource ComboCell}"
+                                          ItemsSource="{Binding TiposDocumento}"
+                                          SelectedValue="{Binding PredioActual.IdTipoDocumento, 
+                                                                  Mode=TwoWay, 
+                                                                  UpdateSourceTrigger=PropertyChanged,
+                                                                  Converter={StaticResource NullToZeroConverter},
+                                                                  ValidatesOnDataErrors=True,
+                                                                  ValidatesOnNotifyDataErrors=True,
+                                                                  NotifyOnValidationError=True}"
+                                          SelectedValuePath="IdTipoDocumento"
+                                          DisplayMemberPath="NombreTipoDocumento"
+                                          IsEnabled="{Binding PuedeEditarCampos}"/>
+
+                                <TextBlock Grid.Row="2" Grid.Column="0"
+                                           Style="{StaticResource LabelCell}">
+                                    <Run Text="Número identificación"/><Run Text=" "/><Run Text="{Binding PrefijoTipoDocumentoSeleccionado, Mode=OneWay}" 
+                                         FontWeight="Bold" 
+                                         Foreground="DarkBlue"/>
+                                </TextBlock>
+                                <TextBox Grid.Row="2" Grid.Column="1"
                                          Text="{Binding PredioActual.NumeroIdentificacion,
                                                         Mode=TwoWay,
                                                         UpdateSourceTrigger=PropertyChanged,
@@ -490,7 +582,7 @@
                                                         ValidatesOnNotifyDataErrors=True,
                                                         NotifyOnValidationError=True}"
                                          Style="{StaticResource TextInputWithValidation}"
-                                         IsEnabled="{Binding PuedeEditarCampos}"
+                                         IsEnabled="{Binding PuedeEditarIdentificacion}"
                                          infra:IntegerInputBehavior.AllowInteger="True"/>
                             </Grid>
                         </GroupBox>
@@ -552,7 +644,7 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Hipoteca (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Hipoteca " Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ComboCell}"
                                           ItemsSource="{Binding Medidas.ValoresSN}"
                                           SelectedItem="{Binding Medidas.Hipoteca.Valor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -563,7 +655,7 @@
                                          Text="{Binding Medidas.Hipoteca.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Servidumbres (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Servidumbres " Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ComboCell}"
                                           ItemsSource="{Binding Medidas.ValoresSN}"
                                           SelectedItem="{Binding Medidas.Servidumbres.Valor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -575,7 +667,7 @@
                                          Text="{Binding Medidas.Servidumbres.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Medidas cautelares (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Medidas cautelares " Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ComboCell}"
                                           ItemsSource="{Binding Medidas.ValoresSN}"
                                           SelectedItem="{Binding Medidas.MedidasCautelares.Valor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -604,7 +696,7 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="RUPTA (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="RUPTA " Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ComboCell}"
                                           ItemsSource="{Binding Medidas.ValoresSN}"
                                           SelectedItem="{Binding Medidas.Rupta.Valor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -639,7 +731,7 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="RTDAF Ley 1448 (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="RTDAF Ley 1448 " Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ComboCell}"
                                           ItemsSource="{Binding Medidas.ValoresSN}"
                                           SelectedItem="{Binding Medidas.RTDAF.Valor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -651,7 +743,7 @@
                                          Text="{Binding Medidas.RTDAF.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Oferta otras entidades (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Oferta otras entidades " Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ComboCell}"
                                           ItemsSource="{Binding Medidas.ValoresSN}"
                                           SelectedItem="{Binding Medidas.Oferta.Valor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -663,7 +755,7 @@
                                          Text="{Binding Medidas.Oferta.Anotacion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          IsEnabled="{Binding PuedeEditarCampos}"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Procesos de clarificación (Sí/No/Pendiente)" Style="{StaticResource LabelCell}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Procesos de clarificación " Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ComboCell}"
                                           ItemsSource="{Binding Medidas.ValoresSN}"
                                           SelectedItem="{Binding Medidas.Clarificacion.Valor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -760,7 +852,7 @@
                                           ItemsSource="{Binding TiposViabilidad}"
                                           DisplayMemberPath="NombreTipoViabilidad"
                                           SelectedValuePath="IdTipoViabilidad"
-                                          SelectedValue="{Binding PredioActual.IdTipoViabilidad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          SelectedValue="{Binding PredioActual.IdTipoViabilidad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToZeroConverter}}"
                                           Style="{StaticResource ComboCell}"
                                           IsEnabled="{Binding PuedeEditarCampos}"/>
 
@@ -769,7 +861,7 @@
 									        ItemsSource="{Binding TiposInforme}"
 									        DisplayMemberPath="Nombre"
 									        SelectedValuePath="Id"
-									        SelectedValue="{Binding PredioActual.IdTipoInforme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+									        SelectedValue="{Binding PredioActual.IdTipoInforme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToZeroConverter}}"
                                             IsEnabled="{Binding PuedeEditarCampos}"/>
 
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Causal no viabilidad" Style="{StaticResource LabelCell}"/>
@@ -777,7 +869,7 @@
                                           ItemsSource="{Binding TiposNoViabilidad}"
                                           DisplayMemberPath="NombreTipoNoViabilidad"
                                           SelectedValuePath="IdTipoNoViabilidad"
-                                          SelectedValue="{Binding PredioActual.IdTipoNoViabilidad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          SelectedValue="{Binding PredioActual.IdTipoNoViabilidad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToZeroConverter}}"
                                           Style="{StaticResource ComboCell}"
                                           IsEnabled="{Binding CausalNoViabilidadEnabled}"/>
 
@@ -913,7 +1005,8 @@
                               SelectedValuePath="Id"
                               SelectedValue="{Binding PredioActual.IdTipoEstadoRevision,
                                                      Mode=TwoWay,
-                                                     UpdateSourceTrigger=PropertyChanged}"
+                                                     UpdateSourceTrigger=PropertyChanged,
+                                                     Converter={StaticResource NullToZeroConverter}}"
                               IsEnabled="{Binding PuedeEditarCampos}"
                               Style="{StaticResource ComboCell}"/>
 

@@ -46,6 +46,8 @@ public partial class EstudioTerreno
 
     public long? Identificacion { get; set; }
 
+    public byte? IdTipoDocumento { get; set; }
+
     [StringLength(100)]
     [Unicode(false)]
     public string? NaturalezaJuridica { get; set; }
@@ -61,6 +63,10 @@ public partial class EstudioTerreno
     [ForeignKey("IdRegistroProceso")]
     [InverseProperty("EstudioTerrenos")]
     public virtual RegistroProceso IdRegistroProcesoNavigation { get; set; } = null!;
+
+    [ForeignKey("IdTipoDocumento")]
+    [InverseProperty("EstudioTerrenos")]
+    public virtual TipoDocumento? IdTipoDocumentoNavigation { get; set; }
 
     [InverseProperty("IdEstudioTerrenoNavigation")]
     public virtual ICollection<MedidaProcesal> MedidaProcesals { get; set; } = new List<MedidaProcesal>();
