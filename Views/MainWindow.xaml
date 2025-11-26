@@ -866,7 +866,7 @@
 
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Causal no viabilidad" Style="{StaticResource LabelCell}"/>
                                 <ComboBox Grid.Row="2" Grid.Column="3"
-                                          ItemsSource="{Binding TiposNoViabilidad}"
+                                          ItemsSource="{Binding TiposNoViabilidadFiltrados}"
                                           DisplayMemberPath="NombreTipoNoViabilidad"
                                           SelectedValuePath="IdTipoNoViabilidad"
                                           SelectedValue="{Binding PredioActual.IdTipoNoViabilidad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToZeroConverter}}"

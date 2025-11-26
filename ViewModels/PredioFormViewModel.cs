@@ -145,6 +145,24 @@ namespace AppPrediosDemo.ViewModels
         // Catálogos para ConceptoFinal
         public ObservableCollection<TipoViabilidad> TiposViabilidad { get; private set; } = new();
         public ObservableCollection<TipoNoViabilidad> TiposNoViabilidad { get; private set; } = new();
+        
+        // Colección filtrada de TiposNoViabilidad (sin opción vacía cuando es obligatorio)
+        public IEnumerable<TipoNoViabilidad> TiposNoViabilidadFiltrados
+        {
+            get
+            {
+                if (CausalNoViabilidadEnabled)
+                {
+                    // Cuando es obligatorio, excluir la opción vacía (Id = 0)
+                    return TiposNoViabilidad.Where(t => t.IdTipoNoViabilidad != 0);
+                }
+                else
+                {
+                    // Cuando no es obligatorio, mostrar todas las opciones incluyendo la vacía
+                    return TiposNoViabilidad;
+                }
+            }
+        }
 
         // Catálogo TipoDocumento
         public ObservableCollection<TipoDocumento> TiposDocumento { get; private set; } = new();
@@ -363,7 +381,7 @@ namespace AppPrediosDemo.ViewModels
                 return false;
 
             // Requisitos mínimos de negocio
-            return
+            bool requisitosBasicos =
                 // Identificación
                 !string.IsNullOrWhiteSpace(PredioActual.ID) &&
                 !string.IsNullOrWhiteSpace(PredioActual.FMI) &&
@@ -378,6 +396,12 @@ namespace AppPrediosDemo.ViewModels
                 !string.IsNullOrWhiteSpace(PredioActual.AbogadoSustanciadorAsignado) &&
                 !string.IsNullOrWhiteSpace(PredioActual.AbogadoRevisorAsignado) &&
                 PredioActual.FechaAsignacionReparto.HasValue;
+
+            // NOTA: No validamos Causal de No Viabilidad aquí para permitir que el botón se habilite
+            // y así poder mostrar la alerta en GuardarAsync. La validación se hace en GuardarAsync.
+            // Esto permite que registros existentes puedan mostrar alertas claras.
+
+            return requisitosBasicos;
         }
 
 
@@ -682,6 +706,8 @@ namespace AppPrediosDemo.ViewModels
                 TiposNoViabilidad.Add(new TipoNoViabilidad { IdTipoNoViabilidad = 0, NombreTipoNoViabilidad = "" });
                 foreach (var item in data) TiposNoViabilidad.Add(item);
                 OnPropertyChanged(nameof(TiposNoViabilidad));
+                // Notificar también la colección filtrada para que se actualice el ComboBox
+                OnPropertyChanged(nameof(TiposNoViabilidadFiltrados));
             }
             catch { }
         }
@@ -769,6 +795,9 @@ namespace AppPrediosDemo.ViewModels
 
             ValidateNumeroReparto();
 
+            // Validación de Causal de No Viabilidad cuando se selecciona "No viable"
+            ValidateCausalNoViabilidad();
+
             UpdateDebug();
         }
 
@@ -836,6 +865,26 @@ namespace AppPrediosDemo.ViewModels
 
             if (!int.TryParse(v, out _))
                 AddError(key, "# Reparto debe ser un número entero.");
+        }
+
+        private void ValidateCausalNoViabilidad()
+        {
+            string key = K(nameof(PredioActual.IdTipoNoViabilidad));
+            ClearErrors(key);
+
+            // Verificar si se seleccionó "No viable" en Viabilidad
+            var tipoViabilidad = TiposViabilidad.FirstOrDefault(v => v.IdTipoViabilidad == PredioActual.IdTipoViabilidad);
+            bool esNoViable = tipoViabilidad != null && 
+                             tipoViabilidad.NombreTipoViabilidad?.Trim().ToUpper() == "NO VIABLE";
+
+            if (esNoViable)
+            {
+                // Si es "No viable", la Causal de No Viabilidad es obligatoria
+                if (!PredioActual.IdTipoNoViabilidad.HasValue || PredioActual.IdTipoNoViabilidad.Value == 0)
+                {
+                    AddError(key, "Debe seleccionar una Causal de No Viabilidad cuando la Viabilidad es 'No viable'.");
+                }
+            }
         }
 
         private void ValidateIdentificacionSegunPrefijo()
@@ -980,6 +1029,52 @@ namespace AppPrediosDemo.ViewModels
             if (!ValidarCamposCriticosAntesDeGuardar())
                 return;
 
+            // Validación específica de Causal de No Viabilidad (siempre validar, incluso si el botón está deshabilitado)
+            var tipoViabilidad = TiposViabilidad.FirstOrDefault(v => v.IdTipoViabilidad == PredioActual.IdTipoViabilidad);
+            bool esNoViable = tipoViabilidad != null && 
+                             tipoViabilidad.NombreTipoViabilidad?.Trim().ToUpper() == "NO VIABLE";
+            
+            if (esNoViable)
+            {
+                bool causalValida = PredioActual.IdTipoNoViabilidad.HasValue && 
+                                   PredioActual.IdTipoNoViabilidad.Value != 0;
+                
+                if (!causalValida)
+                {
+                    MessageBox.Show(
+                        "Debe seleccionar una Causal de No Viabilidad cuando la Viabilidad es 'No viable'.\n\n" +
+                        "Este campo es obligatorio para registros con viabilidad 'No viable'.",
+                        "Validación requerida",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+            }
+
+            // Validación específica de Tipo Documento / Número Identificación
+            bool tieneTipoDoc = PredioActual.IdTipoDocumento.HasValue && PredioActual.IdTipoDocumento.Value != 0;
+            bool tieneNumero = !string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion);
+            
+            if (tieneTipoDoc && !tieneNumero)
+            {
+                MessageBox.Show(
+                    "Debe ingresar el número de identificación cuando se selecciona un tipo de documento.",
+                    "Validación requerida",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+            
+            if (tieneNumero && !tieneTipoDoc)
+            {
+                MessageBox.Show(
+                    "Debe seleccionar el tipo de documento cuando se ingresa un número de identificación.",
+                    "Validación requerida",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+
             if (HasErrors || IdLocalizacionSeleccionada is null)
             {
                 MessageBox.Show("Revise los datos obligatorios antes de guardar.");
@@ -1121,16 +1216,14 @@ namespace AppPrediosDemo.ViewModels
                 // Asignar todos los campos del Concepto Final
                 cf.ConceptoActualDeViabilidadJuridica = PredioActual.AnalisisJuridicoFinal;
                 cf.FechaInforme = PredioActual.FechaInforme;
-                cf.Viabilidad = string.IsNullOrWhiteSpace(PredioActual.Viabilidad)
-                    ? "Sin definir"
-                    : PredioActual.Viabilidad;
+                // NOTA: El campo Viabilidad es [NotMapped] y no se guarda en BD, se usa IdTipoViabilidad
                 cf.IdTipoInforme = PredioActual.IdTipoInforme.HasValue
                     ? (byte?)PredioActual.IdTipoInforme.Value
                     : null;
-                cf.CausalNoViabilidad = PredioActual.CausalNoViabilidad;
+                // NOTA: CausalNoViabilidad también es [NotMapped], se usa IdTipoNoViabilidad
                 cf.InsumosPendientes = PredioActual.InsumosPendientes;
 
-                // Asignar los nuevos campos de catálogo
+                // Asignar los nuevos campos de catálogo (estos son los que realmente se guardan)
                 cf.IdTipoViabilidad = PredioActual.IdTipoViabilidad;
                 cf.IdTipoNoViabilidad = PredioActual.IdTipoNoViabilidad;
 
@@ -1279,12 +1372,17 @@ namespace AppPrediosDemo.ViewModels
                 await ctx.SaveChangesAsync();
 
                 // ===== Concepto FINAL =====
-                bool tieneConceptoFinal =
+                // Siempre buscar el ConceptoFinal existente (si existe, actualizarlo; si no, crearlo solo si hay datos)
+                var cf = await ctx.ConceptoFinals
+                    .FirstOrDefaultAsync(c => c.IdRegistroProceso == id);
+
+                // Determinar si hay datos para ConceptoFinal (incluyendo campos de asignación que son obligatorios)
+                bool tieneDatosConceptoFinal =
                     !string.IsNullOrWhiteSpace(PredioActual.AnalisisJuridicoFinal) ||
                     PredioActual.FechaInforme.HasValue ||
-                    PredioActual.Viabilidad != null ||
+                    PredioActual.IdTipoViabilidad.HasValue ||
+                    PredioActual.IdTipoNoViabilidad.HasValue ||
                     PredioActual.IdTipoInforme.HasValue ||
-                    !string.IsNullOrWhiteSpace(PredioActual.CausalNoViabilidad) ||
                     !string.IsNullOrWhiteSpace(PredioActual.InsumosPendientes) ||
                     PredioActual.FechaEntregaARevisor.HasValue ||
                     PredioActual.IdTipoEstadoRevision.HasValue ||
@@ -1296,12 +1394,17 @@ namespace AppPrediosDemo.ViewModels
                     PredioActual.FechaRemisionInformeGestoraDocumental.HasValue ||
                     PredioActual.FechaCargueInformeJuridicoEnExpteOrfeo.HasValue ||
                     PredioActual.FechaCargueDocumentosYSoportesEnExpdteOrfeo.HasValue ||
-                    PredioActual.FechaGestionEtapaSIT.HasValue;
+                    PredioActual.FechaGestionEtapaSIT.HasValue ||
+                    // Campos de asignación (obligatorios, siempre tienen valor)
+                    !string.IsNullOrWhiteSpace(PredioActual.AbogadoSustanciadorAsignado) ||
+                    !string.IsNullOrWhiteSpace(PredioActual.AbogadoRevisorAsignado) ||
+                    PredioActual.FechaAsignacionReparto.HasValue ||
+                    !string.IsNullOrWhiteSpace(PredioActual.NumeroReparto) ||
+                    PredioActual.FechaPlazoEntregaARevisor.HasValue;
 
-                var cf = await ctx.ConceptoFinals
-                    .FirstOrDefaultAsync(c => c.IdRegistroProceso == id);
-
-                if (tieneConceptoFinal)
+                // Si existe ConceptoFinal, SIEMPRE actualizarlo (no eliminarlo)
+                // Si no existe pero hay datos, crearlo
+                if (cf is not null || tieneDatosConceptoFinal)
                 {
                     int? nroReparto = null;
                     if (!string.IsNullOrWhiteSpace(PredioActual.NumeroReparto))
@@ -1321,22 +1424,21 @@ namespace AppPrediosDemo.ViewModels
                         ctx.ConceptoFinals.Add(cf);
                     }
 
+                    // Actualizar TODOS los campos del ConceptoFinal (no dejar ninguno sin actualizar)
                     cf.ConceptoActualDeViabilidadJuridica = PredioActual.AnalisisJuridicoFinal;
                     cf.FechaInforme = PredioActual.FechaInforme;
-                    cf.Viabilidad = string.IsNullOrWhiteSpace(PredioActual.Viabilidad)
-                        ? "Sin definir"
-                        : PredioActual.Viabilidad;
-
+                    // NOTA: El campo Viabilidad es [NotMapped] y no se guarda en BD, se usa IdTipoViabilidad
                     cf.IdTipoInforme = PredioActual.IdTipoInforme.HasValue
                         ? (byte?)PredioActual.IdTipoInforme.Value
                         : null;
-                    cf.CausalNoViabilidad = PredioActual.CausalNoViabilidad;
+                    // NOTA: CausalNoViabilidad también es [NotMapped], se usa IdTipoNoViabilidad
                     cf.InsumosPendientes = PredioActual.InsumosPendientes;
 
-                    // Asignar los nuevos campos de catálogo
+                    // Asignar los nuevos campos de catálogo (estos son los que realmente se guardan)
                     cf.IdTipoViabilidad = PredioActual.IdTipoViabilidad;
                     cf.IdTipoNoViabilidad = PredioActual.IdTipoNoViabilidad;
 
+                    // Campos de asignación (obligatorios)
                     cf.FechaEntregaARevisor = PredioActual.FechaEntregaARevisor;
                     cf.AbogadoSustanciadorAsignado = PredioActual.AbogadoSustanciadorAsignado;
                     cf.AbogadoRevisorAsignado = PredioActual.AbogadoRevisorAsignado;
@@ -1344,6 +1446,7 @@ namespace AppPrediosDemo.ViewModels
                     cf.FechaAsignacionReparto = PredioActual.FechaAsignacionReparto;
                     cf.FechaPlazoEntregaARevisor = PredioActual.FechaPlazoEntregaARevisor;
 
+                    // Campos de revisión y coordinación
                     cf.IdTipoEstadoRevision = PredioActual.IdTipoEstadoRevision.HasValue
                         ? (byte?)PredioActual.IdTipoEstadoRevision.Value
                         : null;
@@ -1361,10 +1464,8 @@ namespace AppPrediosDemo.ViewModels
                     cf.FechaDeCargueDocsYSoportesExpOrfeo = PredioActual.FechaCargueDocumentosYSoportesEnExpdteOrfeo;
                     cf.FechaGestionEtapaSit = PredioActual.FechaGestionEtapaSIT;
                 }
-                else if (cf is not null)
-                {
-                    ctx.ConceptoFinals.Remove(cf);
-                }
+                // NOTA: Ya no eliminamos ConceptoFinal si no tiene datos, solo lo actualizamos vacío
+                // Esto previene la pérdida de datos si el usuario borra campos temporalmente
 
                 await ctx.SaveChangesAsync();
                 await tx.CommitAsync();
@@ -1619,16 +1720,20 @@ namespace AppPrediosDemo.ViewModels
                 // === Concepto FINAL ===
                 var cf = await ctx.ConceptoFinals
                     .AsNoTracking()
+                    .Include(c => c.IdTipoViabilidadNavigation)
+                    .Include(c => c.IdTipoNoViabilidadNavigation)
                     .FirstOrDefaultAsync(x => x.IdRegistroProceso == idRegistroProceso);
 
                 if (cf is not null)
                 {
                     PredioActual.AnalisisJuridicoFinal = cf.ConceptoActualDeViabilidadJuridica;
                     PredioActual.FechaInforme = cf.FechaInforme;
-                    PredioActual.Viabilidad = cf.Viabilidad;
+                    // Obtener Viabilidad desde la relación de navegación (el campo Viabilidad es [NotMapped])
+                    PredioActual.Viabilidad = cf.IdTipoViabilidadNavigation?.NombreTipoViabilidad;
 
                     PredioActual.IdTipoInforme = cf.IdTipoInforme;
-                    PredioActual.CausalNoViabilidad = cf.CausalNoViabilidad;
+                    // Obtener CausalNoViabilidad desde la relación de navegación (el campo CausalNoViabilidad es [NotMapped])
+                    PredioActual.CausalNoViabilidad = cf.IdTipoNoViabilidadNavigation?.NombreTipoNoViabilidad;
                     PredioActual.InsumosPendientes = cf.InsumosPendientes;
 
                     // Cargar los nuevos campos de catálogo
@@ -1661,6 +1766,9 @@ namespace AppPrediosDemo.ViewModels
                 _idRegistroActual = idRegistroProceso;
                 Modo = ModoFormulario.Edicion;
 
+                // Actualizar el estado de CausalNoViabilidad después de cargar
+                ActualizarEstadoCausalNoViabilidad();
+                
                 ValidateAll();
                 GuardarCommand.RaiseCanExecuteChanged();
                 UpdateDebug();
@@ -1690,6 +1798,10 @@ namespace AppPrediosDemo.ViewModels
             {
                 case nameof(Predio.IdTipoViabilidad):
                     ActualizarEstadoCausalNoViabilidad();
+                    ValidateCausalNoViabilidad();
+                    break;
+                case nameof(Predio.IdTipoNoViabilidad):
+                    ValidateCausalNoViabilidad();
                     break;
                 case nameof(Predio.ID):
                     ValidateRequiredMaxLen(K(nameof(PredioActual.ID)), PredioActual.ID, 30);
@@ -1705,6 +1817,15 @@ namespace AppPrediosDemo.ViewModels
                     break;
                 case nameof(Predio.NumeroIdentificacion):
                 case nameof(Predio.IdTipoDocumento):
+                    // Si se limpia el Tipo de Documento (pone en null o 0), limpiar también el número
+                    if (e.PropertyName == nameof(Predio.IdTipoDocumento))
+                    {
+                        bool tipoDocumentoVacio = !PredioActual.IdTipoDocumento.HasValue || PredioActual.IdTipoDocumento.Value == 0;
+                        if (tipoDocumentoVacio && !string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion))
+                        {
+                            PredioActual.NumeroIdentificacion = null;
+                        }
+                    }
                     ValidateIdentificacionSegunPrefijo();
                     OnPropertyChanged(nameof(PuedeEditarIdentificacion));
                     OnPropertyChanged(nameof(PrefijoTipoDocumentoSeleccionado));
@@ -1742,12 +1863,20 @@ namespace AppPrediosDemo.ViewModels
             if (tipo != null && tipo.NombreTipoViabilidad?.Trim().ToUpper() == "NO VIABLE")
             {
                 CausalNoViabilidadEnabled = true;
+                // Si el valor actual es 0 (vacío), limpiarlo para forzar selección
+                if (PredioActual.IdTipoNoViabilidad.HasValue && PredioActual.IdTipoNoViabilidad.Value == 0)
+                {
+                    PredioActual.IdTipoNoViabilidad = null;
+                }
             }
             else
             {
                 CausalNoViabilidadEnabled = false;
                 PredioActual.IdTipoNoViabilidad = null;
             }
+            
+            // Notificar cambio en la colección filtrada para que el ComboBox se actualice
+            OnPropertyChanged(nameof(TiposNoViabilidadFiltrados));
         }
 
     }
