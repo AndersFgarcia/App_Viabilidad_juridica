@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -121,6 +122,42 @@ namespace AppPrediosDemo.ViewModels
         }
 
         private static string K(string prop) => prop;
+
+        // ===== Logging =====
+        /// <summary>
+        /// Obtiene la ruta completa del archivo de log de errores
+        /// </summary>
+        public static string GetRutaArchivoLog()
+        {
+            return System.IO.Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                "errores.log");
+        }
+
+        /// <summary>
+        /// Registra un error en el log de la aplicación
+        /// </summary>
+        private static void LogError(string metodo, string contexto, Exception ex)
+        {
+            try
+            {
+                var path = GetRutaArchivoLog();
+
+                var mensaje = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {metodo} - {contexto}: {ex.GetType().Name}: {ex.Message}\r\n" +
+                             $"StackTrace: {ex.StackTrace}\r\n" +
+                             $"---\r\n";
+
+                System.IO.File.AppendAllText(path, mensaje);
+                
+                // También escribir en Debug para desarrollo
+                Debug.WriteLine($"ERROR [{metodo}]: {contexto} - {ex.Message}");
+            }
+            catch
+            {
+                // Si falla el logging, no lanzar excepción para no romper la aplicación
+                Debug.WriteLine($"ERROR CRÍTICO: No se pudo escribir en el log. Método: {metodo}, Error: {ex.Message}");
+            }
+        }
 
         // Sub-VM
         public MedidasProcesalesViewModel Medidas { get; } = new();
@@ -490,8 +527,25 @@ namespace AppPrediosDemo.ViewModels
                 Rellenar(TipoProcesos, data);
                 AgregarOpcionVacia(TipoProcesos);
             }
-            catch
+            catch (SqlException sqlEx)
             {
+                LogError(nameof(CargarTipoProcesosAsync), "Error al cargar catálogo de tipo proceso", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de tipos de proceso.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarTipoProcesosAsync), "Error al cargar catálogo de tipo proceso", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de tipos de proceso.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
 
@@ -508,8 +562,25 @@ namespace AppPrediosDemo.ViewModels
                 Rellenar(FuentesProceso, data);
                 AgregarOpcionVacia(FuentesProceso);
             }
-            catch
+            catch (SqlException sqlEx)
             {
+                LogError(nameof(CargarFuentesProcesoAsync), "Error al cargar catálogo de fuentes de proceso", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de fuentes de proceso.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarFuentesProcesoAsync), "Error al cargar catálogo de fuentes de proceso", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de fuentes de proceso.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
 
@@ -526,8 +597,25 @@ namespace AppPrediosDemo.ViewModels
                 Rellenar(EtapasProcesales, data);
                 AgregarOpcionVacia(EtapasProcesales);
             }
-            catch
+            catch (SqlException sqlEx)
             {
+                LogError(nameof(CargarEtapasProcesalesAsync), "Error al cargar catálogo de etapas procesales", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de etapas procesales.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarEtapasProcesalesAsync), "Error al cargar catálogo de etapas procesales", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de etapas procesales.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
 
@@ -554,8 +642,25 @@ namespace AppPrediosDemo.ViewModels
                 ValidateLocalizacion();
                 UpdateDebug();
             }
-            catch
+            catch (SqlException sqlEx)
             {
+                LogError(nameof(CargarDepartamentosAsync), "Error al cargar catálogo de departamentos", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de departamentos.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarDepartamentosAsync), "Error al cargar catálogo de departamentos", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de departamentos.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
 
@@ -584,8 +689,25 @@ namespace AppPrediosDemo.ViewModels
                 ValidateLocalizacion();
                 UpdateDebug();
             }
-            catch
+            catch (SqlException sqlEx)
             {
+                LogError(nameof(CargarMunicipiosAsync), $"Error al cargar municipios para departamento {departamento?.Nombre ?? "N/A"}", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de municipios.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarMunicipiosAsync), $"Error al cargar municipios para departamento {departamento?.Nombre ?? "N/A"}", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de municipios.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
         private async Task ResolverIdLocalizacionAsync(ItemCatalogo? departamento, ItemCatalogo? municipio)
@@ -627,9 +749,30 @@ namespace AppPrediosDemo.ViewModels
                 ValidateLocalizacion();
                 UpdateDebug();
             }
+            catch (SqlException sqlEx)
+            {
+                LogError(nameof(ResolverIdLocalizacionAsync), 
+                    $"Error al resolver localización para {departamento?.Nombre ?? "N/A"} - {municipio?.Nombre ?? "N/A"}", 
+                    sqlEx);
+                MessageBox.Show(
+                    "No se pudo resolver la localización seleccionada.\n\n" +
+                    "Verifique que el departamento y municipio sean correctos.\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al resolver localización",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al resolver localización:\n" + ex.Message, "Localización", MessageBoxButton.OK, MessageBoxImage.Error);
+                LogError(nameof(ResolverIdLocalizacionAsync), 
+                    $"Error al resolver localización para {departamento?.Nombre ?? "N/A"} - {municipio?.Nombre ?? "N/A"}", 
+                    ex);
+                MessageBox.Show(
+                    "Ocurrió un error al resolver la localización.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al resolver localización",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
 
@@ -648,8 +791,25 @@ namespace AppPrediosDemo.ViewModels
                 AgregarOpcionVacia(TiposInforme);
                 foreach (var item in data) TiposInforme.Add(item);
             }
-            catch
+            catch (SqlException sqlEx)
             {
+                LogError(nameof(CargarTiposInformeAsync), "Error al cargar catálogo de tipos de informe", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de tipos de informe.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarTiposInformeAsync), "Error al cargar catálogo de tipos de informe", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de tipos de informe.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
 
@@ -668,8 +828,25 @@ namespace AppPrediosDemo.ViewModels
                 AgregarOpcionVacia(TiposEstadoRevision);
                 foreach (var item in data) TiposEstadoRevision.Add(item);
             }
-            catch
+            catch (SqlException sqlEx)
             {
+                LogError(nameof(CargarTiposEstadoRevisionAsync), "Error al cargar catálogo de tipos de estado de revisión", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de tipos de estado de revisión.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarTiposEstadoRevisionAsync), "Error al cargar catálogo de tipos de estado de revisión", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de tipos de estado de revisión.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
 
@@ -689,7 +866,26 @@ namespace AppPrediosDemo.ViewModels
                 foreach (var item in data) TiposViabilidad.Add(item);
                 OnPropertyChanged(nameof(TiposViabilidad));
             }
-            catch { }
+            catch (SqlException sqlEx)
+            {
+                LogError(nameof(CargarTiposViabilidadAsync), "Error al cargar catálogo de tipos de viabilidad", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de tipos de viabilidad.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarTiposViabilidadAsync), "Error al cargar catálogo de tipos de viabilidad", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de tipos de viabilidad.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
         }
 
         private async Task CargarTiposNoViabilidadAsync()
@@ -709,7 +905,26 @@ namespace AppPrediosDemo.ViewModels
                 // Notificar también la colección filtrada para que se actualice el ComboBox
                 OnPropertyChanged(nameof(TiposNoViabilidadFiltrados));
             }
-            catch { }
+            catch (SqlException sqlEx)
+            {
+                LogError(nameof(CargarTiposNoViabilidadAsync), "Error al cargar catálogo de tipos de no viabilidad", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de tipos de no viabilidad.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarTiposNoViabilidadAsync), "Error al cargar catálogo de tipos de no viabilidad", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de tipos de no viabilidad.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
         }
 
         private async Task CargarTiposDocumentoAsync()
@@ -727,7 +942,26 @@ namespace AppPrediosDemo.ViewModels
                 foreach (var item in data) TiposDocumento.Add(item);
                 OnPropertyChanged(nameof(TiposDocumento));
             }
-            catch { }
+            catch (SqlException sqlEx)
+            {
+                LogError(nameof(CargarTiposDocumentoAsync), "Error al cargar catálogo de tipos de documento", sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el catálogo de tipos de documento.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(CargarTiposDocumentoAsync), "Error al cargar catálogo de tipos de documento", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el catálogo de tipos de documento.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar catálogo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
         }
 
         // ===== Validación =====
@@ -1106,11 +1340,53 @@ namespace AppPrediosDemo.ViewModels
             }
             catch (DbUpdateException dbEx)
             {
-                MessageBox.Show("Error de BD:\n" + dbEx.GetBaseException().Message);
+                var innerEx = dbEx.GetBaseException();
+                LogError(nameof(GuardarAsync), 
+                    $"Error de base de datos al guardar (Modo: {Modo})", 
+                    dbEx);
+                
+                // Mensaje específico según el tipo de error
+                string mensajeUsuario = innerEx is SqlException sqlInnerEx
+                    ? sqlInnerEx.Number switch
+                    {
+                        2627 => "Ya existe un registro con estos datos. Verifique que el ID o FMI no estén duplicados.",
+                        547 => "No se puede guardar porque hay datos relacionados que no permiten esta operación.",
+                        1205 => "La operación fue interrumpida por otro usuario. Intente nuevamente.",
+                        _ => "Error al guardar en la base de datos. Verifique los datos e intente nuevamente."
+                    }
+                    : "Error al guardar en la base de datos. Verifique los datos e intente nuevamente.";
+                
+                MessageBox.Show(
+                    $"{mensajeUsuario}\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al guardar",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            catch (SqlException sqlEx)
+            {
+                LogError(nameof(GuardarAsync), 
+                    $"Error SQL al guardar (Modo: {Modo})", 
+                    sqlEx);
+                MessageBox.Show(
+                    "Error de conexión con la base de datos.\n\n" +
+                    "Verifique que el servidor esté disponible.\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error de conexión",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error no controlado:\n" + ex);
+                LogError(nameof(GuardarAsync), 
+                    $"Error no controlado al guardar (Modo: {Modo})", 
+                    ex);
+                MessageBox.Show(
+                    "Ocurrió un error inesperado al guardar.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al guardar",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
             finally
             {
@@ -1601,9 +1877,26 @@ namespace AppPrediosDemo.ViewModels
                 PaginaAnteriorCommand.RaiseCanExecuteChanged();
                 PaginaSiguienteCommand.RaiseCanExecuteChanged();
             }
+            catch (SqlException sqlEx)
+            {
+                LogError(nameof(CargarPaginaAsync), "Error al cargar resultados de búsqueda", sqlEx);
+                MessageBox.Show(
+                    "No se pudo realizar la búsqueda.\n\n" +
+                    "Verifique la conexión a la base de datos.\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error en búsqueda",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al cargar resultados:\n" + ex.Message);
+                LogError(nameof(CargarPaginaAsync), "Error al cargar resultados de búsqueda", ex);
+                MessageBox.Show(
+                    "Ocurrió un error al realizar la búsqueda.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error en búsqueda",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
             finally
             {
@@ -1773,9 +2066,30 @@ namespace AppPrediosDemo.ViewModels
                 GuardarCommand.RaiseCanExecuteChanged();
                 UpdateDebug();
             }
+            catch (SqlException sqlEx)
+            {
+                LogError(nameof(CargarPredioDesdeRegistroAsync), 
+                    $"Error al cargar registro {idRegistroProceso}", 
+                    sqlEx);
+                MessageBox.Show(
+                    "No se pudo cargar el registro seleccionado.\n\n" +
+                    "Verifique la conexión a la base de datos.\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar registro",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show("CargarPredioDesdeRegistroAsync:\n" + ex.Message);
+                LogError(nameof(CargarPredioDesdeRegistroAsync), 
+                    $"Error al cargar registro {idRegistroProceso}", 
+                    ex);
+                MessageBox.Show(
+                    "Ocurrió un error al cargar el registro.\n\n" +
+                    "Si el problema persiste, contacte al área de soporte.",
+                    "Error al cargar registro",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
 
