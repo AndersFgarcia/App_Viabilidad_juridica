@@ -46,6 +46,13 @@ namespace AppPrediosDemo.ViewModels
         DateTime? FechaInforme            // Fecha del informe jurídico
     );
 
+    /// <summary>
+    /// Excepción lanzada cuando se intenta guardar un registro con un ID que ya existe.
+    /// </summary>
+    public class DuplicadoIdPostulacionException : Exception
+    {
+        public DuplicadoIdPostulacionException(string message) : base(message) { }
+    }
 
     public class PredioFormViewModel : ViewModelBase, INotifyDataErrorInfo
     {
@@ -354,8 +361,8 @@ namespace AppPrediosDemo.ViewModels
         public RelayCommand CancelarCommand { get; }
         public RelayCommand BuscarRegistrosCommand { get; }
         public RelayCommand LimpiarFiltrosCommand { get; }
-        public RelayCommand PaginaAnteriorCommand { get; }
-        public RelayCommand PaginaSiguienteCommand { get; }
+        public AsyncRelayCommand PaginaAnteriorCommand { get; }
+        public AsyncRelayCommand PaginaSiguienteCommand { get; }
 
         // ===== Debug =====
         private string _debugInfo = "";
@@ -385,8 +392,8 @@ namespace AppPrediosDemo.ViewModels
             CancelarCommand = new RelayCommand(Cancelar, () => true);
             BuscarRegistrosCommand = new RelayCommand(async () => await BuscarAsync(), () => true);
             LimpiarFiltrosCommand = new RelayCommand(LimpiarFiltros, () => true);
-            PaginaAnteriorCommand = new RelayCommand(() => IrAPagina(PaginaActual - 1), () => PuedeIrAnterior);
-            PaginaSiguienteCommand = new RelayCommand(() => IrAPagina(PaginaActual + 1), () => PuedeIrSiguiente);
+            PaginaAnteriorCommand = new AsyncRelayCommand(async () => await IrAPagina(PaginaActual - 1), () => PuedeIrAnterior);
+            PaginaSiguienteCommand = new AsyncRelayCommand(async () => await IrAPagina(PaginaActual + 1), () => PuedeIrSiguiente);
             PredioActual = new Predio();
 
             Modo = ModoFormulario.Ninguno;
@@ -1000,9 +1007,24 @@ namespace AppPrediosDemo.ViewModels
 
         public void ValidateAll()
         {
-            // ID y FMI
-            ValidateRequiredMaxLen(K(nameof(PredioActual.ID)), PredioActual.ID, 30);
-            ValidateRequiredMaxLen(K(nameof(PredioActual.FMI)), PredioActual.FMI, 100);
+            // ===== RegistroProceso =====
+            // ID y FMI (obligatorios)
+            ValidateRequiredMaxLen(K(nameof(PredioActual.ID)), PredioActual.ID, FieldLengths.IdPostulacion);
+            ValidateRequiredMaxLen(K(nameof(PredioActual.FMI)), PredioActual.FMI, FieldLengths.FMI);
+            
+            // Campos opcionales de RegistroProceso
+            ValidateOptionalMaxLen(K(nameof(PredioActual.NoExpediente)), PredioActual.NoExpediente, FieldLengths.NumeroExpediente);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.Dependencia)), PredioActual.Dependencia, FieldLengths.Dependencia);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.RadicadoOrfeo)), PredioActual.RadicadoOrfeo, FieldLengths.RadicadoOrfeo);
+
+            // ===== EstudioTerreno =====
+            // Campos opcionales de EstudioTerreno
+            ValidateOptionalMaxLen(K(nameof(PredioActual.CirculoRegistral)), PredioActual.CirculoRegistral, FieldLengths.CirculoRegistral);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.PersonaTitular)), PredioActual.PersonaTitular, FieldLengths.TipoPersonaTitular);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.NombrePropietarios)), PredioActual.NombrePropietarios, FieldLengths.NombrePropietario);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.ApellidoPropietario)), PredioActual.ApellidoPropietario, FieldLengths.ApellidoPropietario);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.AnalisisNaturalezaUltimaTradicion)), PredioActual.AnalisisNaturalezaUltimaTradicion, FieldLengths.NaturalezaJuridica);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.TituloOriginario)), PredioActual.TituloOriginario, FieldLengths.AcreditacionPropiedad);
 
             // Identificación del titular (validación de coherencia tipo-número)
             ValidateIdentificacionSegunPrefijo();
@@ -1022,15 +1044,23 @@ namespace AppPrediosDemo.ViewModels
             // Localización
             ValidateLocalizacion();
 
+            // ===== ConceptoFinal =====
             // Asignación y revisión: nuevos obligatorios
-            ValidateRequiredString(K(nameof(PredioActual.AbogadoSustanciadorAsignado)), PredioActual.AbogadoSustanciadorAsignado);
-            ValidateRequiredString(K(nameof(PredioActual.AbogadoRevisorAsignado)), PredioActual.AbogadoRevisorAsignado);
+            ValidateRequiredMaxLen(K(nameof(PredioActual.AbogadoSustanciadorAsignado)), PredioActual.AbogadoSustanciadorAsignado, FieldLengths.AbogadoSustanciadorAsignado);
+            ValidateRequiredMaxLen(K(nameof(PredioActual.AbogadoRevisorAsignado)), PredioActual.AbogadoRevisorAsignado, FieldLengths.AbogadoRevisorAsignado);
             ValidateDateReq(K(nameof(PredioActual.FechaAsignacionReparto)), PredioActual.FechaAsignacionReparto);
+
+            // Campos opcionales de ConceptoFinal
+            ValidateOptionalMaxLen(K(nameof(PredioActual.EntregoCarpetaSoportes)), PredioActual.EntregoCarpetaSoportes, FieldLengths.EntregoCarpetaSoportes);
+            ValidateOptionalMaxLen(K(nameof(PredioActual.EstadoAprobacionCoordinadora)), PredioActual.EstadoAprobacionCoordinadora, FieldLengths.EstadoAprobacionCoordinadora);
 
             ValidateNumeroReparto();
 
             // Validación de Causal de No Viabilidad cuando se selecciona "No viable"
             ValidateCausalNoViabilidad();
+
+            // Nota: ConceptoActualDeViabilidadJuridica, InsumosPendientes, ObservacionesRevisor 
+            // son varchar(MAX) en BD, por lo que no tienen límite práctico de longitud lógica.
 
             UpdateDebug();
         }
@@ -1040,7 +1070,18 @@ namespace AppPrediosDemo.ViewModels
         {
             ClearErrors(key);
             if (string.IsNullOrWhiteSpace(value)) { AddError(key, "Campo obligatorio."); return; }
-            if (value.Length > maxLen) AddError(key, $"Longitud máxima {maxLen}.");
+            if (value.Length > maxLen) AddError(key, $"Longitud máxima {maxLen} caracteres.");
+        }
+
+        /// <summary>
+        /// Valida la longitud máxima de un campo opcional (no obligatorio).
+        /// Si el campo está vacío, no genera error. Si tiene valor y excede la longitud máxima, genera error.
+        /// </summary>
+        private void ValidateOptionalMaxLen(string key, string? value, int maxLen)
+        {
+            ClearErrors(key);
+            if (string.IsNullOrWhiteSpace(value)) return; // Campo opcional, vacío es válido
+            if (value.Length > maxLen) AddError(key, $"Longitud máxima {maxLen} caracteres.");
         }
 
         private void ValidateRegex(string key, string? value, string pattern, string msg)
@@ -1078,6 +1119,21 @@ namespace AppPrediosDemo.ViewModels
             ClearErrors(key);
             if (string.IsNullOrWhiteSpace(value))
                 AddError(key, "Campo obligatorio.");
+        }
+
+        /// <summary>
+        /// Valida que un campo obligatorio tenga valor y no exceda la longitud máxima.
+        /// </summary>
+        private void ValidateRequiredStringMaxLen(string key, string? value, int maxLen)
+        {
+            ClearErrors(key);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                AddError(key, "Campo obligatorio.");
+                return;
+            }
+            if (value.Length > maxLen)
+                AddError(key, $"Longitud máxima {maxLen} caracteres.");
         }
 
         private void ValidateDateReq(string key, DateTime? value)
@@ -1130,7 +1186,7 @@ namespace AppPrediosDemo.ViewModels
             ClearErrors(keyTipo);
 
             bool tieneNumero = !string.IsNullOrWhiteSpace(PredioActual.NumeroIdentificacion);
-            bool tieneTipo = PredioActual.IdTipoDocumento.HasValue;
+            bool tieneTipo = PredioActual.IdTipoDocumento.HasValue && PredioActual.IdTipoDocumento.Value != 0;
 
             // REGLA: Si uno tiene valor, el otro es obligatorio
             if (tieneTipo && !tieneNumero)
@@ -1315,6 +1371,17 @@ namespace AppPrediosDemo.ViewModels
                 return;
             }
 
+            // Validar longitudes de medidas procesales
+            var erroresMedidas = Medidas.ValidateLengths();
+            if (erroresMedidas.Count > 0)
+            {
+                var mensaje = "Los siguientes campos de medidas procesales exceden la longitud máxima permitida:\n\n" +
+                             string.Join("\n", erroresMedidas) +
+                             "\n\nPor favor, corrija estos campos antes de guardar.";
+                MessageBox.Show(mensaje, "Validación de longitud", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             if (Modo == ModoFormulario.Ninguno)
             {
                 MessageBox.Show("El formulario no está en modo de Edición o Creación.");
@@ -1329,14 +1396,28 @@ namespace AppPrediosDemo.ViewModels
                 {
                     await GuardarNuevoAsync();   // INSERT
                     MessageBox.Show("Registro creado correctamente.");
+                    ResetDespuesDeGuardar();
                 }
                 else if (Modo == ModoFormulario.Edicion)
                 {
                     await ActualizarAsync();     // UPDATE
                     MessageBox.Show("Registro actualizado correctamente.");
+                    ResetDespuesDeGuardar();
                 }
-
-                ResetDespuesDeGuardar();
+            }
+            catch (DuplicadoIdPostulacionException dupEx)
+            {
+                // Error de duplicado detectado por validación previa
+                LogError(nameof(GuardarAsync), 
+                    $"Intento de guardar registro con ID duplicado (Modo: {Modo})", 
+                    dupEx);
+                
+                MessageBox.Show(
+                    dupEx.Message,
+                    "ID duplicado",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                // NO mostrar mensaje de éxito, NO limpiar formulario
             }
             catch (DbUpdateException dbEx)
             {
@@ -1349,7 +1430,7 @@ namespace AppPrediosDemo.ViewModels
                 string mensajeUsuario = innerEx is SqlException sqlInnerEx
                     ? sqlInnerEx.Number switch
                     {
-                        2627 => "Ya existe un registro con estos datos. Verifique que el ID o FMI no estén duplicados.",
+                        2627 => "Ya existe otro registro con el ID ingresado. No se guardaron los cambios.",
                         547 => "No se puede guardar porque hay datos relacionados que no permiten esta operación.",
                         1205 => "La operación fue interrumpida por otro usuario. Intente nuevamente.",
                         _ => "Error al guardar en la base de datos. Verifique los datos e intente nuevamente."
@@ -1357,11 +1438,11 @@ namespace AppPrediosDemo.ViewModels
                     : "Error al guardar en la base de datos. Verifique los datos e intente nuevamente.";
                 
                 MessageBox.Show(
-                    $"{mensajeUsuario}\n\n" +
-                    "Si el problema persiste, contacte al área de soporte.",
+                    mensajeUsuario,
                     "Error al guardar",
                     MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                    MessageBoxImage.Warning);
+                // NO mostrar mensaje de éxito, NO limpiar formulario
             }
             catch (SqlException sqlEx)
             {
@@ -1394,12 +1475,56 @@ namespace AppPrediosDemo.ViewModels
             }
         }
 
+        /// <summary>
+        /// Valida si ya existe un registro con el mismo IdPostulacion.
+        /// </summary>
+        /// <param name="idPostulacion">El ID a validar (PredioActual.ID)</param>
+        /// <param name="idRegistroActual">Opcional: ID del registro actual en modo edición (para excluirlo de la validación)</param>
+        /// <returns>true si existe un duplicado, false si no existe</returns>
+        private async Task<bool> ValidarDuplicadoIdPostulacionAsync(string idPostulacion, long? idRegistroActual = null)
+        {
+            if (string.IsNullOrWhiteSpace(idPostulacion))
+                return false; // Si está vacío, no hay duplicado que validar
+
+            try
+            {
+                await using var ctx = new ViabilidadContext();
+                
+                var query = ctx.RegistroProcesos
+                    .AsNoTracking()
+                    .Where(rp => rp.IdPostulacion == idPostulacion);
+
+                // En modo edición, excluir el registro actual
+                if (idRegistroActual.HasValue)
+                {
+                    query = query.Where(rp => rp.IdRegistroProceso != idRegistroActual.Value);
+                }
+
+                bool existeDuplicado = await query.AnyAsync();
+                return existeDuplicado;
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(ValidarDuplicadoIdPostulacionAsync), 
+                    $"Error al validar duplicado de IdPostulacion: {idPostulacion}", 
+                    ex);
+                // En caso de error, permitir continuar (no bloquear por error de conexión)
+                return false;
+            }
+        }
 
         private async Task GuardarNuevoAsync()
         {
             IsBusy = true;
             try
             {
+                // Validar duplicados antes de crear el registro
+                if (await ValidarDuplicadoIdPostulacionAsync(PredioActual.ID!))
+                {
+                    throw new DuplicadoIdPostulacionException(
+                        "Ya existe otro registro con el ID ingresado. No se guardaron los cambios.");
+                }
+
                 var medidas = Medidas.ToEntities(0);
 
                 await using var ctx = new ViabilidadContext();
@@ -1564,6 +1689,14 @@ namespace AppPrediosDemo.ViewModels
                     MessageBox.Show("No se encontró el registro a actualizar.");
                     await tx.RollbackAsync();
                     return;
+                }
+
+                // Validar duplicados antes de actualizar (excluyendo el registro actual)
+                if (await ValidarDuplicadoIdPostulacionAsync(PredioActual.ID!, id))
+                {
+                    await tx.RollbackAsync();
+                    throw new DuplicadoIdPostulacionException(
+                        "Ya existe otro registro con el ID ingresado. No se guardaron los cambios.");
                 }
 
                 rp.IdPostulacion = PredioActual.ID!;
@@ -1823,7 +1956,13 @@ namespace AppPrediosDemo.ViewModels
                 int skip = (PaginaActual - 1) * TamañoPagina;
 
                 // Cargar solo los registros de la página actual (consulta eficiente con Skip/Take)
+                // Incluir propiedades de navegación necesarias para ConceptoFinal
                 var data = await q
+                    .Include(x => x.ConceptoFinals)
+                        .ThenInclude(cf => cf.IdTipoViabilidadNavigation)
+                    .Include(x => x.ConceptoFinals)
+                        .ThenInclude(cf => cf.IdTipoNoViabilidadNavigation)
+                    .Include(x => x.IdFuenteProcesoNavigation)
                     .OrderByDescending(x => x.IdRegistroProceso)
                     .Skip(skip)
                     .Take(TamañoPagina)
@@ -1904,7 +2043,7 @@ namespace AppPrediosDemo.ViewModels
             }
         }
 
-        private async void IrAPagina(int nuevaPagina)
+        private async Task IrAPagina(int nuevaPagina)
         {
             if (nuevaPagina < 1 || nuevaPagina > TotalPaginas)
                 return;
@@ -2118,10 +2257,43 @@ namespace AppPrediosDemo.ViewModels
                     ValidateCausalNoViabilidad();
                     break;
                 case nameof(Predio.ID):
-                    ValidateRequiredMaxLen(K(nameof(PredioActual.ID)), PredioActual.ID, 30);
+                    ValidateRequiredMaxLen(K(nameof(PredioActual.ID)), PredioActual.ID, FieldLengths.IdPostulacion);
                     break;
                 case nameof(Predio.FMI):
-                    ValidateRequiredMaxLen(K(nameof(PredioActual.FMI)), PredioActual.FMI, 100);
+                    ValidateRequiredMaxLen(K(nameof(PredioActual.FMI)), PredioActual.FMI, FieldLengths.FMI);
+                    break;
+                case nameof(Predio.NoExpediente):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.NoExpediente)), PredioActual.NoExpediente, FieldLengths.NumeroExpediente);
+                    break;
+                case nameof(Predio.Dependencia):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.Dependencia)), PredioActual.Dependencia, FieldLengths.Dependencia);
+                    break;
+                case nameof(Predio.RadicadoOrfeo):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.RadicadoOrfeo)), PredioActual.RadicadoOrfeo, FieldLengths.RadicadoOrfeo);
+                    break;
+                case nameof(Predio.CirculoRegistral):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.CirculoRegistral)), PredioActual.CirculoRegistral, FieldLengths.CirculoRegistral);
+                    break;
+                case nameof(Predio.PersonaTitular):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.PersonaTitular)), PredioActual.PersonaTitular, FieldLengths.TipoPersonaTitular);
+                    break;
+                case nameof(Predio.NombrePropietarios):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.NombrePropietarios)), PredioActual.NombrePropietarios, FieldLengths.NombrePropietario);
+                    break;
+                case nameof(Predio.ApellidoPropietario):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.ApellidoPropietario)), PredioActual.ApellidoPropietario, FieldLengths.ApellidoPropietario);
+                    break;
+                case nameof(Predio.AnalisisNaturalezaUltimaTradicion):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.AnalisisNaturalezaUltimaTradicion)), PredioActual.AnalisisNaturalezaUltimaTradicion, FieldLengths.NaturalezaJuridica);
+                    break;
+                case nameof(Predio.TituloOriginario):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.TituloOriginario)), PredioActual.TituloOriginario, FieldLengths.AcreditacionPropiedad);
+                    break;
+                case nameof(Predio.EntregoCarpetaSoportes):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.EntregoCarpetaSoportes)), PredioActual.EntregoCarpetaSoportes, FieldLengths.EntregoCarpetaSoportes);
+                    break;
+                case nameof(Predio.EstadoAprobacionCoordinadora):
+                    ValidateOptionalMaxLen(K(nameof(PredioActual.EstadoAprobacionCoordinadora)), PredioActual.EstadoAprobacionCoordinadora, FieldLengths.EstadoAprobacionCoordinadora);
                     break;
                 case nameof(Predio.AreaRegistral):
                     ValidateDecimalOptional(K(nameof(PredioActual.AreaRegistral)), PredioActual.AreaRegistral);
@@ -2145,14 +2317,16 @@ namespace AppPrediosDemo.ViewModels
                     OnPropertyChanged(nameof(PrefijoTipoDocumentoSeleccionado));
                     break;
                 case nameof(Predio.AbogadoSustanciadorAsignado):
-                    ValidateRequiredString(
+                    ValidateRequiredMaxLen(
                         K(nameof(PredioActual.AbogadoSustanciadorAsignado)),
-                        PredioActual.AbogadoSustanciadorAsignado);
+                        PredioActual.AbogadoSustanciadorAsignado,
+                        FieldLengths.AbogadoSustanciadorAsignado);
                     break;
                 case nameof(Predio.AbogadoRevisorAsignado):
-                    ValidateRequiredString(
+                    ValidateRequiredMaxLen(
                         K(nameof(PredioActual.AbogadoRevisorAsignado)),
-                        PredioActual.AbogadoRevisorAsignado);
+                        PredioActual.AbogadoRevisorAsignado,
+                        FieldLengths.AbogadoRevisorAsignado);
                     break;
                 case nameof(Predio.FechaAsignacionReparto):
                     ValidateDateReq(

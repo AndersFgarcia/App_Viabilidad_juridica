@@ -13,17 +13,17 @@ public partial class Localizacion
 
     public int CodigoDepartamento { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.NombreDepartamento)]
     [Unicode(false)]
     public string NombreDepartamento { get; set; } = null!;
 
     public int CodigoMunicipio { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.NombreMunicipio)]
     [Unicode(false)]
     public string NombreMunicipio { get; set; } = null!;
 
-    [StringLength(10)]
+    [StringLength(FieldLengths.Tipo)]
     [Unicode(false)]
     public string Tipo { get; set; } = null!;
 

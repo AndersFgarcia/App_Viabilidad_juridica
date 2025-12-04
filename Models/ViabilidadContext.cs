@@ -47,7 +47,7 @@ namespace AppPrediosDemo.Models
                 e.HasKey(x => x.IdTipoViabilidad);
                 e.Property(x => x.IdTipoViabilidad).ValueGeneratedNever();
                 e.Property(x => x.NombreTipoViabilidad)
-                    .HasMaxLength(100)
+                    .HasMaxLength(FieldLengths.NombreTipoViabilidad)
                     .IsRequired();
             });
 
@@ -61,7 +61,7 @@ namespace AppPrediosDemo.Models
                 // IMPORTANTE: en la tabla la columna se llama NombreTipoViabilidad
                 e.Property(x => x.NombreTipoNoViabilidad)
                     .HasColumnName("NombreTipoViabilidad")
-                    .HasMaxLength(100)
+                    .HasMaxLength(FieldLengths.NombreTipoNoViabilidad)
                     .IsRequired();
             });
 
@@ -109,11 +109,11 @@ namespace AppPrediosDemo.Models
                  .ValueGeneratedOnAdd()
                  .HasDefaultValueSql("NEXT VALUE FOR [Postulacion].[Seq_RegistroProceso]");
 
-                e.Property(x => x.IdPostulacion).HasMaxLength(30).IsRequired();
-                e.Property(x => x.FMI).HasMaxLength(100).IsRequired();
-                e.Property(x => x.NumeroExpediente).HasMaxLength(100);
-                e.Property(x => x.Dependencia).HasMaxLength(10);
-                e.Property(x => x.RadicadoOrfeo).HasMaxLength(50);
+                e.Property(x => x.IdPostulacion).HasMaxLength(FieldLengths.IdPostulacion).IsRequired();
+                e.Property(x => x.FMI).HasMaxLength(FieldLengths.FMI).IsRequired();
+                e.Property(x => x.NumeroExpediente).HasMaxLength(FieldLengths.NumeroExpediente);
+                e.Property(x => x.Dependencia).HasMaxLength(FieldLengths.Dependencia);
+                e.Property(x => x.RadicadoOrfeo).HasMaxLength(FieldLengths.RadicadoOrfeo);
 
                 e.HasOne(x => x.IdEtapaProcesalNavigation)
                  .WithMany(p => p.RegistroProcesos)
@@ -146,12 +146,12 @@ namespace AppPrediosDemo.Models
                 e.Property(x => x.AreaRegistral).HasColumnType("numeric(18,4)");
                 e.Property(x => x.AreaCalculada).HasColumnType("numeric(18,4)");
 
-                e.Property(x => x.CirculoRegistral).HasMaxLength(100);
-                e.Property(x => x.TipoPersonaTitular).HasMaxLength(50);
-                e.Property(x => x.NombrePropietario).HasMaxLength(100);
-                e.Property(x => x.ApellidoPropietario).HasMaxLength(100);
-                e.Property(x => x.NaturalezaJuridica).HasMaxLength(100);
-                e.Property(x => x.AcreditacionPropiedad).HasMaxLength(100);
+                e.Property(x => x.CirculoRegistral).HasMaxLength(FieldLengths.CirculoRegistral);
+                e.Property(x => x.TipoPersonaTitular).HasMaxLength(FieldLengths.TipoPersonaTitular);
+                e.Property(x => x.NombrePropietario).HasMaxLength(FieldLengths.NombrePropietario);
+                e.Property(x => x.ApellidoPropietario).HasMaxLength(FieldLengths.ApellidoPropietario);
+                e.Property(x => x.NaturalezaJuridica).HasMaxLength(FieldLengths.NaturalezaJuridica);
+                e.Property(x => x.AcreditacionPropiedad).HasMaxLength(FieldLengths.AcreditacionPropiedad);
 
                 e.HasOne(x => x.IdLocalizacionNavigation)
                  .WithMany(p => p.EstudioTerrenos)
@@ -181,10 +181,10 @@ namespace AppPrediosDemo.Models
                  .ValueGeneratedOnAdd()
                  .HasDefaultValueSql("NEXT VALUE FOR [Postulacion].[Seq_MedidaProcesal]");
 
-                e.Property(x => x.Objeto).HasMaxLength(1000).IsRequired();
-                e.Property(x => x.Valor).HasMaxLength(10).IsRequired();
-                e.Property(x => x.Anotacion).HasMaxLength(4000);
-                e.Property(x => x.TipoClasificacion).HasMaxLength(100);
+                e.Property(x => x.Objeto).HasMaxLength(FieldLengths.Objeto).IsRequired();
+                e.Property(x => x.Valor).HasMaxLength(FieldLengths.Valor).IsRequired();
+                e.Property(x => x.Anotacion).HasMaxLength(FieldLengths.Anotacion);
+                e.Property(x => x.TipoClasificacion).HasMaxLength(FieldLengths.TipoClasificacion);
 
                 e.HasOne(x => x.IdEstudioTerrenoNavigation)
                  .WithMany(p => p.MedidaProcesals)
@@ -228,19 +228,19 @@ namespace AppPrediosDemo.Models
                 e.Ignore(x => x.CausalNoViabilidad);
 
                 e.Property(x => x.AbogadoSustanciadorAsignado)
-                 .HasMaxLength(1000)
+                 .HasMaxLength(FieldLengths.AbogadoSustanciadorAsignado)
                  .IsUnicode(false);
 
                 e.Property(x => x.AbogadoRevisorAsignado)
-                 .HasMaxLength(1000)
+                 .HasMaxLength(FieldLengths.AbogadoRevisorAsignado)
                  .IsUnicode(false);
 
                 e.Property(x => x.EstadoAprobacionCoordinadora)
-                 .HasMaxLength(100)
+                 .HasMaxLength(FieldLengths.EstadoAprobacionCoordinadora)
                  .IsUnicode(false);
 
                 e.Property(x => x.EntregoCarpetaSoportes)
-                 .HasMaxLength(10)
+                 .HasMaxLength(FieldLengths.EntregoCarpetaSoportes)
                  .IsUnicode(false);
 
                 e.Property(x => x.FechaRemisionSoportesAGestoraDocumental)
@@ -305,7 +305,7 @@ namespace AppPrediosDemo.Models
                  .ValueGeneratedNever();
 
                 e.Property(x => x.NombreTipoEstadoRevision)
-                 .HasMaxLength(100)
+                 .HasMaxLength(FieldLengths.NombreTipoEstadoRevision)
                  .IsUnicode(false);
             });
 
@@ -321,7 +321,7 @@ namespace AppPrediosDemo.Models
                  .ValueGeneratedNever();
 
                 e.Property(x => x.NombreTipoInforme)
-                 .HasMaxLength(100)
+                 .HasMaxLength(FieldLengths.NombreTipoInforme)
                  .IsUnicode(false);
             });
 
@@ -337,11 +337,11 @@ namespace AppPrediosDemo.Models
                  .ValueGeneratedNever();
 
                 e.Property(x => x.NombreTipoDocumento)
-                 .HasMaxLength(100)
+                 .HasMaxLength(FieldLengths.NombreTipoDocumento)
                  .IsUnicode(false);
 
                 e.Property(x => x.PrefijoTipoDocumento)
-                 .HasMaxLength(25)
+                 .HasMaxLength(FieldLengths.PrefijoTipoDocumento)
                  .IsUnicode(false);
             });
 

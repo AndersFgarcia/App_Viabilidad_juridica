@@ -23,15 +23,15 @@ public partial class RegistroProceso
     [Key]
     public long IdRegistroProceso { get; set; }
 
-    [StringLength(30)]
+    [StringLength(FieldLengths.IdPostulacion)]
     [Unicode(false)]
     public string IdPostulacion { get; set; } = null!;
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.FMI)]
     [Unicode(false)]
     public string FMI { get; set; } = null!;
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.NumeroExpediente)]
     [Unicode(false)]
     public string? NumeroExpediente { get; set; }
 
@@ -42,11 +42,11 @@ public partial class RegistroProceso
 
     public int? IdEtapaProcesal { get; set; }
 
-    [StringLength(10)]
+    [StringLength(FieldLengths.Dependencia)]
     [Unicode(false)]
     public string? Dependencia { get; set; }
 
-    [StringLength(50)]
+    [StringLength(FieldLengths.RadicadoOrfeo)]
     [Unicode(false)]
     public string? RadicadoOrfeo { get; set; }
 

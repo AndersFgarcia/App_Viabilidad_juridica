@@ -25,22 +25,22 @@ public partial class EstudioTerreno
     [Column(TypeName = "numeric(18, 4)")]
     public decimal? AreaRegistral { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.CirculoRegistral)]
     [Unicode(false)]
     public string? CirculoRegistral { get; set; }
 
     [Column(TypeName = "numeric(18, 4)")]
     public decimal AreaCalculada { get; set; }
 
-    [StringLength(50)]
+    [StringLength(FieldLengths.TipoPersonaTitular)]
     [Unicode(false)]
     public string? TipoPersonaTitular { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.NombrePropietario)]
     [Unicode(false)]
     public string? NombrePropietario { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.ApellidoPropietario)]
     [Unicode(false)]
     public string? ApellidoPropietario { get; set; }
 
@@ -48,11 +48,11 @@ public partial class EstudioTerreno
 
     public byte? IdTipoDocumento { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.NaturalezaJuridica)]
     [Unicode(false)]
     public string? NaturalezaJuridica { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.AcreditacionPropiedad)]
     [Unicode(false)]
     public string? AcreditacionPropiedad { get; set; }
 

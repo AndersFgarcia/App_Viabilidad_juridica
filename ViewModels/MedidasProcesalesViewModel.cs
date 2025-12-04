@@ -55,6 +55,46 @@ namespace AppPrediosDemo.ViewModels
             Clear(Clarificacion);
         }
 
+        /// <summary>
+        /// Valida las longitudes de los campos de medidas procesales.
+        /// Retorna una lista de mensajes de error si hay campos que exceden la longitud máxima.
+        /// </summary>
+        public List<string> ValidateLengths()
+        {
+            var errors = new List<string>();
+
+            void ValidateItem(MedidaItemVM vm, bool incluirTipo = false)
+            {
+                // Validar Valor (obligatorio si hay datos, máximo 10 caracteres)
+                if (!string.IsNullOrWhiteSpace(vm.Valor) && vm.Valor.Length > FieldLengths.Valor)
+                {
+                    errors.Add($"{vm.Objeto}: El campo 'Valor' excede la longitud máxima de {FieldLengths.Valor} caracteres.");
+                }
+
+                // Validar Anotacion (opcional, máximo 4000 caracteres)
+                if (!string.IsNullOrWhiteSpace(vm.Anotacion) && vm.Anotacion.Length > FieldLengths.Anotacion)
+                {
+                    errors.Add($"{vm.Objeto}: El campo 'Anotación' excede la longitud máxima de {FieldLengths.Anotacion} caracteres.");
+                }
+
+                // Validar TipoClasificacion (solo para RUPTA, máximo 100 caracteres)
+                if (incluirTipo && !string.IsNullOrWhiteSpace(vm.TipoClasificacion) && vm.TipoClasificacion.Length > FieldLengths.TipoClasificacion)
+                {
+                    errors.Add($"{vm.Objeto}: El campo 'Tipo de Clasificación' excede la longitud máxima de {FieldLengths.TipoClasificacion} caracteres.");
+                }
+            }
+
+            ValidateItem(Hipoteca);
+            ValidateItem(Servidumbres);
+            ValidateItem(MedidasCautelares);
+            ValidateItem(Rupta, incluirTipo: true);
+            ValidateItem(RTDAF);
+            ValidateItem(Oferta);
+            ValidateItem(Clarificacion);
+
+            return errors;
+        }
+
         // Método para convertir los datos del ViewModel a entidades (Modelos) para guardar en la DB
         public List<MedidaProcesal> ToEntities(int idEstudioTerreno)
         {

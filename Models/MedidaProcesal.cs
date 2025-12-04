@@ -13,19 +13,19 @@ public partial class MedidaProcesal
 
     public int IdEstudioTerreno { get; set; }
 
-    [StringLength(1000)]
+    [StringLength(FieldLengths.Objeto)]
     [Unicode(false)]
     public string Objeto { get; set; } = null!;
 
-    [StringLength(10)]
+    [StringLength(FieldLengths.Valor)]
     [Unicode(false)]
     public string Valor { get; set; } = null!;   // "SI" | "NO" | "PENDIENTE"
 
-    [StringLength(4000)]
+    [StringLength(FieldLengths.Anotacion)]
     [Unicode(false)]
     public string? Anotacion { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.TipoClasificacion)]
     [Unicode(false)]
     public string? TipoClasificacion { get; set; }  // solo aplica a RUPTA
 

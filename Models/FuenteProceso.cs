@@ -12,7 +12,7 @@ public partial class FuenteProceso
     [Key]
     public int IdFuenteProceso { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.NombreFuenteProceso)]
     [Unicode(false)]
     public string NombreFuenteProceso { get; set; } = null!;
 

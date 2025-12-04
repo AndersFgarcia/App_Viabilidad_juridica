@@ -12,7 +12,7 @@ public partial class EtapaProcesal
     [Key]
     public int IdEtapaProcesal { get; set; }
 
-    [StringLength(100)]
+    [StringLength(FieldLengths.NombreEtapaProcesal)]
     [Unicode(false)]
     public string NombreEtapaProcesal { get; set; } = null!;
 
