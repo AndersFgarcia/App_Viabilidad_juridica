@@ -7,11 +7,13 @@ namespace AppPrediosDemo.ViewModels
 {
     public class MedidasProcesalesViewModel : ViewModelBase
     {
-        // Opciones de valor general para todos los ComboBox (Sí/No/Pendiente)
+        // Opciones de valor general para todos los ComboBox de medidas procesales (SI/NO/PENDIENTE)
+        // Usado por: Hipoteca, Servidumbres, MedidasCautelares, RUPTA, RTDAF, Oferta, Clarificacion
         public IReadOnlyList<string> ValoresSN { get; } = new[] { "SI", "NO", "PENDIENTE" };
 
-        // Opciones de clasificación de RUPTA (TipoClasificacion)
-        public IReadOnlyList<string> RuptaClasificacionOpciones { get; } = new[]
+        // Opciones específicas para el ComboBox "Tipo clasificación" de RUPTA
+        // NO debe confundirse con ValoresSN. Esta colección es exclusiva para TipoClasificacion de RUPTA
+        public IReadOnlyList<string> RuptaTipoClasificacionOpciones { get; } = new[]
         {
             "COLECTIVO",
             "INDIVIDUAL"

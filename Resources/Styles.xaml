@@ -61,6 +61,7 @@
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryColor}"/>
         <Setter Property="MinWidth" Value="180"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     
     <Style x:Key="InputCell" TargetType="TextBox">

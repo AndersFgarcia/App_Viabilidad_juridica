@@ -363,6 +363,7 @@ namespace AppPrediosDemo.ViewModels
         public RelayCommand LimpiarFiltrosCommand { get; }
         public AsyncRelayCommand PaginaAnteriorCommand { get; }
         public AsyncRelayCommand PaginaSiguienteCommand { get; }
+        public RelayCommand AbrirReportesCommand { get; }
 
         // ===== Debug =====
         private string _debugInfo = "";
@@ -394,6 +395,7 @@ namespace AppPrediosDemo.ViewModels
             LimpiarFiltrosCommand = new RelayCommand(LimpiarFiltros, () => true);
             PaginaAnteriorCommand = new AsyncRelayCommand(async () => await IrAPagina(PaginaActual - 1), () => PuedeIrAnterior);
             PaginaSiguienteCommand = new AsyncRelayCommand(async () => await IrAPagina(PaginaActual + 1), () => PuedeIrSiguiente);
+            AbrirReportesCommand = new RelayCommand(AbrirReportes, () => true);
             PredioActual = new Predio();
 
             Modo = ModoFormulario.Ninguno;
@@ -1890,6 +1892,31 @@ namespace AppPrediosDemo.ViewModels
         {
             PredioActual = _backup;
             Modo = ModoFormulario.Ninguno;
+        }
+
+        private void AbrirReportes()
+        {
+            try
+            {
+                var url = "http://172.23.92.97/reports/report/Reportes_ViabilidadJuridica/Rpt_Procesosrdl";
+                var processInfo = new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true,
+                    Verb = "open"
+                };
+                Process.Start(processInfo);
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(AbrirReportes), "Error al abrir el reporte", ex);
+                MessageBox.Show(
+                    $"Error al abrir el reporte: {ex.Message}\n\n" +
+                    "Verifique que el navegador predeterminado esté configurado correctamente.",
+                    "Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
 
         // ===== Buscar y cargar =====
