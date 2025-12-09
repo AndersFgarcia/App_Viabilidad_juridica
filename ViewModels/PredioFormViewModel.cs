@@ -359,7 +359,7 @@ namespace AppPrediosDemo.ViewModels
         public RelayCommand NuevoCommand { get; }
         public AsyncRelayCommand GuardarCommand { get; }
         public RelayCommand CancelarCommand { get; }
-        public RelayCommand BuscarRegistrosCommand { get; }
+        public AsyncRelayCommand BuscarRegistrosCommand { get; }
         public RelayCommand LimpiarFiltrosCommand { get; }
         public AsyncRelayCommand PaginaAnteriorCommand { get; }
         public AsyncRelayCommand PaginaSiguienteCommand { get; }
@@ -391,7 +391,7 @@ namespace AppPrediosDemo.ViewModels
             NuevoCommand = new RelayCommand(Nuevo, () => true);
             GuardarCommand = new AsyncRelayCommand(GuardarAsync, PuedeGuardar);
             CancelarCommand = new RelayCommand(Cancelar, () => true);
-            BuscarRegistrosCommand = new RelayCommand(async () => await BuscarAsync(), () => true);
+            BuscarRegistrosCommand = new AsyncRelayCommand(async () => await BuscarAsync(), () => true);
             LimpiarFiltrosCommand = new RelayCommand(LimpiarFiltros, () => true);
             PaginaAnteriorCommand = new AsyncRelayCommand(async () => await IrAPagina(PaginaActual - 1), () => PuedeIrAnterior);
             PaginaSiguienteCommand = new AsyncRelayCommand(async () => await IrAPagina(PaginaActual + 1), () => PuedeIrSiguiente);
@@ -1262,7 +1262,7 @@ namespace AppPrediosDemo.ViewModels
             // 1) Modelo principal: limpia Identificación, Ubicación, Concepto, Asignación, etc.
             PredioActual = new Predio();
 
-            // 2) Cascada de localización (combo de depto/muni/centro)
+            // 2) Cascada de localización (combo de depto/muni)
             SelectedDepartamento = null;
             SelectedMunicipio = null;
             Municipios.Clear();

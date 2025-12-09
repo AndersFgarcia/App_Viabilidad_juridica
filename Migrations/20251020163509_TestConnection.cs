@@ -53,8 +53,6 @@ namespace AppPrediosDemo.Migrations
                     NombreDepartamento = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: false),
                     CodigoMunicipio = table.Column<int>(type: "int", nullable: false),
                     NombreMunicipio = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: false),
-                    CodigoCentroPoblado = table.Column<int>(type: "int", nullable: false),
-                    NombreCentroPoblado = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: false),
                     Tipo = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: false)
                 },
                 constraints: table =>
@@ -120,7 +118,7 @@ namespace AppPrediosDemo.Migrations
                     IdFuenteProceso = table.Column<int>(type: "int", nullable: false),
                     IdTipoProceso = table.Column<int>(type: "int", nullable: false),
                     IdEtapaProcesal = table.Column<int>(type: "int", nullable: false),
-                    Dependencia = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: true),
+                    Dependencia = table.Column<string>(type: "varchar(500)", unicode: false, maxLength: 500, nullable: true),
                     RadicadoOrfeo = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: true)
                 },
                 constraints: table =>
@@ -266,12 +264,6 @@ namespace AppPrediosDemo.Migrations
                 schema: "Postulacion",
                 table: "EstudioTerreno",
                 column: "TipoPersonaTitular");
-
-            migrationBuilder.CreateIndex(
-                name: "IDX_Localizacion_CodigoCentroPoblado",
-                schema: "Postulacion",
-                table: "Localizacion",
-                column: "CodigoCentroPoblado");
 
             migrationBuilder.CreateIndex(
                 name: "IDX_Localizacion_CodigoDepartamento",

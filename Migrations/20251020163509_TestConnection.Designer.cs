@@ -160,20 +160,11 @@ namespace AppPrediosDemo.Migrations
                     b.Property<int>("IdLocalizacion")
                         .HasColumnType("int");
 
-                    b.Property<int>("CodigoCentroPoblado")
-                        .HasColumnType("int");
-
                     b.Property<int>("CodigoDepartamento")
                         .HasColumnType("int");
 
                     b.Property<int>("CodigoMunicipio")
                         .HasColumnType("int");
-
-                    b.Property<string>("NombreCentroPoblado")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
 
                     b.Property<string>("NombreDepartamento")
                         .IsRequired()
@@ -194,8 +185,6 @@ namespace AppPrediosDemo.Migrations
                         .HasColumnType("varchar(10)");
 
                     b.HasKey("IdLocalizacion");
-
-                    b.HasIndex(new[] { "CodigoCentroPoblado" }, "IDX_Localizacion_CodigoCentroPoblado");
 
                     b.HasIndex(new[] { "CodigoDepartamento" }, "IDX_Localizacion_CodigoDepartamento");
 
@@ -243,9 +232,9 @@ namespace AppPrediosDemo.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("Dependencia")
-                        .HasMaxLength(10)
+                        .HasMaxLength(500)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("FMI")
                         .IsRequired()
